@@ -2,32 +2,39 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/paccache
 profile paccache @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
+  capability dac_override,
   capability dac_read_search,
   capability mknod,
+  capability sys_ptrace, # optional: no audit
 
   @{exec_path} mr,
 
+  @{sh_path}          rix,
   @{bin}/{m,g,}awk    rix,
-  @{bin}/bash         rix,
   @{bin}/cat          rix,
+  @{bin}/date         rix,
+  @{bin}/find         rix,
   @{bin}/gettext      rix,
   @{bin}/gpg{,2}      rix,
   @{bin}/gpgconf      rix,
   @{bin}/gpgsm        rix,
+  @{bin}/mv           rix,
   @{bin}/pacman       rix,
   @{bin}/pacman-conf  rix,
   @{bin}/pacsort      rix,
   @{bin}/rm           rix,
   @{bin}/stat         rix,
+  @{bin}/sudo         rCx -> sudo,
   @{bin}/tput         rix,
   @{bin}/xargs        rix,
 
@@ -36,13 +43,39 @@ profile paccache @{exec_path} flags=(attach_disconnected) {
 
   /etc/pacman.conf r,
   /etc/pacman.d/{,**} r,
+  /etc/pacman.d/gnupg/** rwlk -> /etc/pacman.d/gnupg/**,
 
-  /var/cache/pacman/pkg/{,*} rw,
+  /var/cache/pacman/pkg/{,**} rw,
   /var/lib/pacman/{,**} r,
+
+  @{user_gpg_dirs}/gpg.conf r,
+  @{user_gpg_dirs}/gpgsm.conf r,
 
   owner @{PROC}/@{pid}/fd/ r,
 
-  /dev/tty rw,
+  # Silencer
+  deny network inet dgram,
+  deny network inet6 dgram,
+
+  profile sudo {
+    include <abstractions/base>
+    include <abstractions/app/sudo>
+    include <abstractions/consoles>
+
+    capability sys_ptrace,
+
+    ptrace read,
+
+    @{bin}/mv    rix,
+    @{bin}/rm    rix,
+    @{bin}/xargs rix,
+
+    /var/cache/pacman/pkg/** rw,
+
+    @{PROC}/@{pid}/fd/ r,
+
+    include if exists <local/paccache_sudo>
+  }
 
   include if exists <local/paccache>
 }

@@ -2,187 +2,161 @@
 // Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 // SPDX-License-Identifier: GPL-2.0-only
 
+// Package cli provides the command line interface for prebuilding apparmor.d profiles.
+// It is separated from the main package as it is also used by downstream projects.
 package cli
 
 import (
 	"flag"
 	"fmt"
-	"strings"
+	"os"
 
+	"github.com/roddhjav/apparmor.d/pkg/builder"
+	"github.com/roddhjav/apparmor.d/pkg/configure"
+	"github.com/roddhjav/apparmor.d/pkg/directive"
 	"github.com/roddhjav/apparmor.d/pkg/logging"
 	"github.com/roddhjav/apparmor.d/pkg/paths"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild/builder"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild/directive"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild/prepare"
+	"github.com/roddhjav/apparmor.d/pkg/runtime"
+	"github.com/roddhjav/apparmor.d/pkg/tasks"
 )
 
 const (
-	nilABI = 0
-	nilVer = 0.0
-	usage  = `aa-prebuild [-h] [--complain | --enforce] [--full] [--abi 3|4] [--version V] [--file FILE]
+	nilABI   = 0
+	nilVer   = 0.0
+	nilBuild = ""
+	nilSrc   = ""
+	usage    = `aa-prebuild [-h] [--status] [--abi 4|5] [--version V] [--src DIR] [--buildir DIR]
 
     Prebuild apparmor.d profiles for a given distribution and apply
     internal built-in directives.
 
 Options:
-    -h, --help      Show this help message and exit.
-    -c, --complain  Set complain flag on all profiles.
-    -e, --enforce   Set enforce flag on all profiles.
-    -a, --abi ABI   Target apparmor ABI.
-    -v, --version V Target apparmor version.
-    -f, --full      Set AppArmor for full system policy.
-    -F, --file      Only prebuild a given file.
+    -h, --help        Show this help message and exit.
+    -s, --status      Show the status of enabled build tasks.
+    -a, --abi ABI     Target apparmor ABI.
+    -v, --version V   Target apparmor version.
+    -S, --src DIR     Profile source directory (default: apparmor.d/).
+    -b, --buildir DIR Destination root build directory (default: .build/).
+        --test        Enable test mode.
+        --debug       Enable debug mode.
 `
 )
 
 var (
-	help     bool
-	complain bool
-	enforce  bool
-	full     bool
-	abi      int
-	version  float64
-	file     string
+	help    bool
+	status  bool
+	debug   bool
+	test    bool
+	abi     int
+	version float64
+	src     string
+	buildir string
 )
 
 func init() {
 	flag.BoolVar(&help, "h", false, "Show this help message and exit.")
 	flag.BoolVar(&help, "help", false, "Show this help message and exit.")
-	flag.BoolVar(&full, "f", false, "Set AppArmor for full system policy.")
-	flag.BoolVar(&full, "full", false, "Set AppArmor for full system policy.")
-	flag.BoolVar(&complain, "c", false, "Set complain flag on all profiles.")
-	flag.BoolVar(&complain, "complain", false, "Set complain flag on all profiles.")
-	flag.BoolVar(&enforce, "e", false, "Set enforce flag on all profiles.")
-	flag.BoolVar(&enforce, "enforce", false, "Set enforce flag on all profiles.")
+	flag.BoolVar(&status, "s", false, "Show the status of enabled build tasks.")
+	flag.BoolVar(&status, "status", false, "Show the status of enabled build tasks.")
 	flag.IntVar(&abi, "a", nilABI, "Target apparmor ABI.")
 	flag.IntVar(&abi, "abi", nilABI, "Target apparmor ABI.")
 	flag.Float64Var(&version, "v", nilVer, "Target apparmor version.")
 	flag.Float64Var(&version, "version", nilVer, "Target apparmor version.")
-	flag.StringVar(&file, "F", "", "Only prebuild a given file.")
-	flag.StringVar(&file, "file", "", "Only prebuild a given file.")
+	flag.StringVar(&src, "S", nilSrc, "Profile source directory.")
+	flag.StringVar(&src, "src", nilSrc, "Profile source directory.")
+	flag.StringVar(&buildir, "b", nilBuild, "Destination root build directory.")
+	flag.StringVar(&buildir, "buildir", nilBuild, "Destination root build directory.")
+	flag.BoolVar(&debug, "debug", false, "Enable debug mode.")
+	flag.BoolVar(&test, "test", false, "Enable test mode.")
 }
 
-func Configure() {
-	flag.Usage = func() {
-		fmt.Printf("%s\n%s\n%s\n%s", usage,
-			prebuild.Help("Prepare", prepare.Tasks),
-			prebuild.Help("Build", builder.Builders),
-			directive.Usage(),
-		)
-	}
+// ParseFlags parses command line flags. Must be called before GetPrebuildRoot().
+func ParseFlags() {
+	flag.Usage = func() { fmt.Print(usage) }
 	flag.Parse()
 	if help {
 		flag.Usage()
-		return
+		os.Exit(0)
 	}
+}
 
-	if full && paths.New("apparmor.d/groups/_full").Exist() {
-		prepare.Register("fsp")
-		builder.Register("fsp")
-	} else if prebuild.SystemdDir.Exist() {
-		prepare.Register("systemd-early")
+func GetPrebuildRoot() *paths.Path {
+	if buildir != nilBuild {
+		return paths.New(buildir)
 	}
+	return paths.New(".build")
+}
 
-	if complain {
-		builder.Register("complain")
-	} else if enforce {
-		builder.Register("enforce")
+func Configure(r *runtime.Runners) *runtime.Runners {
+	// Register all directives (always available)
+	r.Directives.
+		Register(directive.NewDbus()).
+		Register(directive.NewExec()).
+		Register(directive.NewFilterOnly()).
+		Register(directive.NewFilterExclude()).
+		Register(directive.NewStack())
+
+	if debug {
+		r.Builders.Add(builder.NewDebug())
 	}
+	r.Test = test
+
+	// Set modes (complain, enforce...) as definied in dist/flags
+	r.Builders.Add(builder.NewProfileMode())
 
 	if abi != nilABI {
-		prebuild.ABI = abi
+		r.ABI = abi
 	}
-	switch prebuild.ABI {
-	case 3:
-		builder.Register("abi3") // Convert all profiles from abi 4.0 to abi 3.0
+	switch r.ABI {
 	case 4:
-		// builder.Register("attach") // Re-attach disconnected path
+		r.Builders.Add(builder.NewABI4()) // Convert all profiles from abi 5.0 to abi 4.0
+
+		if !r.DownStream {
+			r.Configures.Add(configure.NewAttach())
+		}
+		r.Builders.Add(builder.NewAttach())
+
+	case 5:
+		if !r.DownStream {
+			r.Configures.Add(configure.NewAttach())
+		}
+		r.Builders.Add(builder.NewAttach())
+
 	default:
-		logging.Fatal("Invalid ABI version: %d", prebuild.ABI)
+		logging.Fatal("Invalid ABI version: %d", r.ABI)
+	}
+
+	if tasks.Distribution == "ubuntu" {
+		// Use stacked-dbus builder to resolve dbus rules
+		r.Builders.Add(builder.NewStackedDbus())
 	}
 
 	if version != nilVer {
-		prebuild.Version = version
+		r.Version = version
 	}
-	if file != "" {
-		sync, _ := prepare.Tasks["synchronise"].(*prepare.Synchronise)
-		sync.Paths = []string{file}
-		overwrite, _ := prepare.Tasks["overwrite"].(*prepare.Overwrite)
-		overwrite.Optional = true
+
+	if status {
+		fmt.Printf("%s\n%s\n%s",
+			r.Configures.Help("Enabled configure"),
+			r.Builders.Help("Enabled build"),
+			r.Directives.Usage(),
+		)
+		os.Exit(0)
 	}
+	return r
 }
 
-func Prebuild() {
-	logging.Step("Building apparmor.d profiles for %s on ABI%d.", prebuild.Distribution, prebuild.ABI)
-	if prebuild.Version != nilVer {
-		logging.Success("AppArmor version targeted: %.1f", prebuild.Version)
+func Prebuild(r *runtime.Runners) {
+	logging.Step("Building apparmor.d profiles for %s", tasks.Distribution)
+	if r.Test {
+		logging.Warning("Test mode enabled")
 	}
-	if err := Prepare(); err != nil {
+	logging.Success("AppArmor ABI targeted: %d", r.ABI)
+	logging.Success("AppArmor version targeted: %.1f", r.Version)
+	if err := r.Configure(); err != nil {
 		logging.Fatal("%s", err.Error())
 	}
-	if err := Build(); err != nil {
+	if err := r.Build(); err != nil {
 		logging.Fatal("%s", err.Error())
 	}
-}
-
-func Prepare() error {
-	for _, task := range prepare.Prepares {
-		msg, err := task.Apply()
-		if err != nil {
-			return err
-		}
-		if file != "" && task.Name() == "setflags" {
-			continue
-		}
-		logging.Success("%s", task.Message())
-		logging.Indent = "   "
-		for _, line := range msg {
-			if strings.Contains(line, "not found") {
-				logging.Warning("%s", line)
-			} else {
-				logging.Bullet("%s", line)
-			}
-		}
-		logging.Indent = ""
-	}
-	return nil
-}
-
-func Build() error {
-	files, _ := prebuild.RootApparmord.ReadDirRecursiveFiltered(nil, paths.FilterOutDirectories())
-	for _, file := range files {
-		if !file.Exist() {
-			continue
-		}
-		profile, err := file.ReadFileAsString()
-		if err != nil {
-			return err
-		}
-		profile, err = builder.Run(file, profile)
-		if err != nil {
-			return err
-		}
-		profile, err = directive.Run(file, profile)
-		if err != nil {
-			return err
-		}
-		if err := file.WriteFile([]byte(profile)); err != nil {
-			return err
-		}
-	}
-
-	logging.Success("Build tasks:")
-	logging.Indent = "   "
-	for _, task := range builder.Builds {
-		logging.Bullet("%s", task.Message())
-	}
-	logging.Indent = ""
-	logging.Success("Directives processed:")
-	logging.Indent = "   "
-	for _, dir := range directive.Directives {
-		logging.Bullet("%s%s", directive.Keyword, dir.Name())
-	}
-	logging.Indent = ""
-	return nil
 }

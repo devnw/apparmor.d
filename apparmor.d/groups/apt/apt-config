@@ -3,21 +3,19 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/apt-config
 profile apt-config @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
   include <abstractions/consoles>
 
   @{exec_path} mr,
 
   @{bin}/dpkg rPx -> child-dpkg,
-
-  owner @{tmp}/tmp*/apt.conf r,
 
   owner @{PROC}/@{pid}/fd/ r,
 

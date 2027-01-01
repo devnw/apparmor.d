@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -22,15 +22,13 @@ profile ganyremote @{exec_path} {
   network inet6 stream,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/            r,
   @{sh_path}         rix,
   @{bin}/rm          rix,
   @{bin}/{,e}grep    rix,
   @{bin}/cut         rix,
   @{bin}/id          rix,
-  @{bin}/which{,.debianutils}       rix,
+  @{bin}/which{,.debianutils}  rix,
   @{bin}/tr          rix,
   @{bin}/{m,g,}awk   rix,
 

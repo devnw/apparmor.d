@@ -1,36 +1,48 @@
 # apparmor.d - Full set of apparmor profiles
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
+# NEEDS-VARIABLE: name
+# NEEDS-VARIABLE: domain
+# NEEDS-VARIABLE: lib_dirs
+# NEEDS-VARIABLE: config_dirs
+# NEEDS-VARIABLE: cache_dirs
 
 # Minimal set of rules for all electron based UI application. It works as a
 # *function* and requires some variables to be provided as *arguments* and set
 # in the header of the calling profile. Example:
 #
-# @{name} = spotify
-# @{lib_dirs} = /opt/@{name}
-# @{config_dirs} = @{user_config_dirs}/@{name}
-# @{cache_dirs} = @{user_cache_dirs}/@{name}
+# !!! quote ""
+#
+#     ```
+#     @{name} = spotify
+#     @{domain} = org.chromium.chromium
+#     @{lib_dirs} = /opt/@{name}/ /usr/share/@{name}/
+#     @{config_dirs} = @{user_config_dirs}/@{name}
+#     @{cache_dirs} = @{user_cache_dirs}/@{name}
+#     ```
 #
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
 
+  include <abstractions/common/chromium>
+  include <abstractions/common/xdg>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
+  include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
   include <abstractions/ssl_certs>
 
-  userns,
+  unix (send receive) type=seqpacket peer=(label=@{name}//crashpad_handler),
 
-  capability setgid, # If kernel.unprivileged_userns_clone = 1
-  capability setuid, # If kernel.unprivileged_userns_clone = 1
-  capability sys_admin,
-  capability sys_chroot,
-  capability sys_ptrace,
+  @{bin}/xdg-mime rix,
+  @{bin}/xdg-settings rix,
 
   @{bin}/electron rix,
   @{bin}/electron@{int} rix,
   @{lib}/electron@{int}/{,**} r,
+  @{lib}/electron@{int}/chrome_crashpad_handler Cx -> crashpad_handler,
+  @{lib}/electron@{int}/chrome-sandbox          ix,
   @{lib}/electron@{int}/electron  rix,
 
   @{lib_dirs}/{,**} r,
@@ -38,60 +50,113 @@
   @{lib_dirs}/{,resources/}app.asar.unpacked/node_modules/**.node mr,
   @{lib_dirs}/{,resources/}app.asar.unpacked/node_modules/**.so mr,
   @{lib_dirs}/{,resources/}app.asar.unpacked/node_modules/**.so.@{int} mr,
+  @{lib_dirs}/chrome_crashpad_handler Cx -> crashpad_handler,
 
   /etc/@{name}/{,**} r,
 
   owner @{config_dirs}/ rw,
-  owner @{config_dirs}/** rwlk -> @{config_dirs}/**,
+  owner @{config_dirs}/** rwlk,
 
   owner @{cache_dirs}/ rw,
-  owner @{cache_dirs}/** rwlk -> @{cache_dirs}/**,
+  owner @{cache_dirs}/** rwlk,
 
-  owner @{HOME}/.pki/ rw,
-  owner @{HOME}/.pki/nssdb/ rw,
-  owner @{HOME}/.pki/nssdb/pkcs11.txt rw,
-  owner @{HOME}/.pki/nssdb/{cert9,key4}.db rwk,
-  owner @{HOME}/.pki/nssdb/{cert9,key4}.db-journal rw,
+  # For direct integration with xdg-mime and xdg-settings
+  owner @{user_config_dirs}/mimeapps.list{,.new} rw,
+  owner @{user_config_dirs}/xfce4/helpers.rc{,.@{rand6}} rw,
+  owner @{user_share_dirs}/applications/{,**} rw,
 
   owner @{user_config_dirs}/electron-flags.conf r,
-  owner @{user_share_dirs}/.org.chromium.Chromium.@{rand6} rw,
+  owner @{user_config_dirs}/electron@{u8}-flags.conf r,
 
-  owner @{tmp}/.org.chromium.Chromium.@{rand6} rw,
-  owner @{tmp}/.org.chromium.Chromium.@{rand6}/ rw,
-  owner @{tmp}/.org.chromium.Chromium.@{rand6}/SingletonCookie w,
-  owner @{tmp}/.org.chromium.Chromium.@{rand6}/SingletonSocket w,
-  owner @{tmp}/scoped_dir@{rand6}/ rw,
-  owner @{tmp}/scoped_dir@{rand6}/SingletonCookie w,
-  owner @{tmp}/scoped_dir@{rand6}/SingletonSocket w,
-  owner @{tmp}/scoped_dir@{rand6}/SS w,
+  owner @{tmp}/{,.}@{domain}.*/{,**} rw,
 
-        /dev/shm/ r,
-  owner /dev/shm/.org.chromium.Chromium.@{rand6} rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
-  @{sys}/devices/system/cpu/kernel_max r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
-  @{sys}/devices/virtual/tty/tty@{int}/active r,
+        @{sys}/fs/cgroup/user.slice/cpu.max r,
+        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/cpu.max r,
+        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/session-@{word}.scope/memory.high r,
+        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/session-@{word}.scope/memory.max r,
+        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/cpu.max r,
+  owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/*-@{int}.scope/memory.high r,
+  owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/*-@{int}.scope/memory.max r,
+  owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/cpu.max r,
+  owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/session.slice/cpu.max r,
 
-        @{PROC}/ r,
-        @{PROC}/@{pid}/stat r,
-        @{PROC}/sys/fs/inotify/max_user_watches r,
-        @{PROC}/sys/kernel/yama/ptrace_scope r,
-  owner @{PROC}/@{pid}/cgroup r,
-  owner @{PROC}/@{pid}/cmdline r,
-  owner @{PROC}/@{pid}/fd/ r,
-  owner @{PROC}/@{pid}/gid_map w, # If kernel.unprivileged_userns_clone = 1
+  # This is an information leak
   owner @{PROC}/@{pid}/mountinfo r,
-  owner @{PROC}/@{pid}/oom_score_adj rw,
-  owner @{PROC}/@{pid}/setgroups w, # If kernel.unprivileged_userns_clone = 1
-  owner @{PROC}/@{pid}/stat r,
+
+  # Provide statistical information about our own and other processes/threads
+        @{PROC}/@{pid}/stat r,
+        @{PROC}/@{pid}/task/@{tid}/status r,
   owner @{PROC}/@{pid}/statm r,
   owner @{PROC}/@{pid}/task/ r,
   owner @{PROC}/@{pid}/task/@{tid}/stat r,
-  owner @{PROC}/@{pid}/task/@{tid}/status r,
-  owner @{PROC}/@{pid}/uid_map w, # If kernel.unprivileged_userns_clone = 1
 
-  deny @{user_share_dirs}/gvfs-metadata/* r,
+  # Clearing the referenced bits in a process's page table entries provides a method to
+  # measure approximately how much memory a process is using.
+  owner @{PROC}/@{pid}/clear_refs w,
+
+  # Allow listing file descriptors for resource monitoring
+  owner @{PROC}/@{pid}/fd/ r,
+
+  # Allow reading of smaps_rollup, which is a summary of the memory use of a process
+  owner @{PROC}/@{pid}/smaps_rollup r,
+
+  # Reads of oom_adj and oom_score_adj are safe
+  owner @{PROC}/@{pid}/oom_adj r,
+  owner @{PROC}/@{pid}/oom_score_adj r,
+
+  # This allows raising the OOM score of other processes owned by the user.
+  owner @{PROC}/@{pid}/oom_score_adj w,
+
+  # Per man(5) proc, the kernel enforces that a thread may only modify its comm
+  # value or those in its thread group.
+  owner @{PROC}/@{pid}/task/@{tid}/comm rw,
+
+        @{PROC}/ r,
+        @{PROC}/sys/fs/inotify/max_user_watches r,
+        @{PROC}/sys/kernel/yama/ptrace_scope r,
+        @{PROC}/version r,
+        @{PROC}/version_signature r,
+  owner @{PROC}/@{pid}/cgroup r,
+  owner @{PROC}/@{pid}/cmdline r,
+
+  profile crashpad_handler flags=(attach_disconnected) {
+    include <abstractions/base>
+    include <abstractions/nameservice-strict>
+
+    signal send peer=@{name},
+
+    ptrace read peer=@{name},
+    ptrace trace peer=@{name},
+
+    unix (send receive) type=seqpacket peer=(label=@{name}),
+    unix (send receive) type=seqpacket, # peer=(label=---),
+
+    @{lib}/electron@{int}/chrome_crashpad_handler mr,
+    @{lib_dirs}/chrome_crashpad_handler mr,
+
+    owner @{config_dirs}/Crashpad/{,**} rwk,
+
+    @{sys}/devices/system/cpu/cpufreq/policy@{int}/scaling_cur_freq r,
+    @{sys}/devices/system/cpu/cpufreq/policy@{int}/scaling_max_freq r,
+
+          @{PROC}/@{pid}/maps r,
+          @{PROC}/@{pid}/status r,
+          @{PROC}/sys/kernel/yama/ptrace_scope r,
+    owner @{PROC}/@{pid}/fd/ r,
+    owner @{PROC}/@{pid}/mem r,
+    owner @{PROC}/@{pid}/stat r,
+    owner @{PROC}/@{pid}/task/ r,
+    owner @{PROC}/@{pid}/task/@{tid}/comm r,
+
+    deny network inet dgram,
+    deny network inet stream,
+    deny network inet6 dgram,
+    deny network inet6 stream,
+
+    include if exists <abstractions/common/electron_crashpad_handler.d>
+  }
 
   include if exists <abstractions/common/electron.d>
 

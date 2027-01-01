@@ -4,15 +4,13 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/wireshark
 profile wireshark @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
   include <abstractions/consoles>
   include <abstractions/desktop>
   include <abstractions/graphics>
@@ -42,15 +40,11 @@ profile wireshark @{exec_path} {
   /etc/wireshark/init.lua r,
   /etc/fstab r,
 
-  # For reading pcaps
-  owner @{user_projects_dirs}/{,**} r,
-
   owner @{HOME}/.wireshark/{,**} rw,
   owner @{user_config_dirs}/wireshark/{,**} rw,
 
   owner @{tmp}/wireshark_extcap_ciscodump_@{int}_* rw,
 
-  deny       @{PROC}/sys/kernel/random/boot_id r,
   deny owner @{PROC}/@{pid}/cmdline r,
        owner @{PROC}/@{pid}/fd/ r,
        owner @{PROC}/@{pid}/comm r,
@@ -59,7 +53,7 @@ profile wireshark @{exec_path} {
              @{PROC}/@{pid}/mounts r,
 
   owner /dev/shm/#@{int} rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/wireshark>
 }

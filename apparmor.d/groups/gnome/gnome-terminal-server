@@ -2,34 +2,29 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{path} = /org/gnome/Terminal
 
 @{exec_path} = @{lib}/gnome-terminal-server
 profile gnome-terminal-server @{exec_path} {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
   include <abstractions/consoles>
   include <abstractions/dconf-write>
   include <abstractions/gnome-strict>
+  include <abstractions/nameservice-strict>
+  include <abstractions/search-provider>
 
-  signal (send) set=(hup) peer=htop,
-  signal (send) set=(term hup kill) peer=unconfined,
+  signal send set=(hup) peer=htop,
+  signal send set=(term hup kill) peer=unconfined,
 
-  ptrace (read) peer=htop,
-  ptrace (read) peer=unconfined,
+  ptrace read peer=htop,
+  ptrace read peer=unconfined,
 
-  #aa:dbus own bus=session name=org.gnome.Terminal interface+=org.gtk.Actions
-
-  dbus receive bus=session path=/org/gnome/Terminal/SearchProvider
-       interface=org.gnome.Shell.SearchProvider2
-       peer=(name=:*, label=gnome-shell),
+  #aa:dbus own bus=session name=org.gnome.Terminal
 
   dbus send bus=session path=/org/freedesktop/systemd1
        interface=org.freedesktop.systemd1.Manager
@@ -38,15 +33,19 @@ profile gnome-terminal-server @{exec_path} {
 
   @{exec_path} mr,
 
+  @{bin}/byobu                     PUx,
+  @{bin}/env                        ix,
+  @{lib}/gnome-terminal-preferences ix,
+
   # The shell is not confined on purpose.
-  @{bin}/@{shells}            rUx,
+  @{shells_path}            Ux,
 
   # Some CLI program can be launched directly from Gnome Shell
-  @{bin}/htop                 rPx,
-  @{bin}/micro               rPUx,
-  @{bin}/nvtop                rPx,
+  @{bin}/htop                 Px,
+  @{bin}/micro               PUx,
+  @{bin}/nvtop                Px,
 
-  @{open_path}                rPx -> child-open,
+  @{open_path}                Px -> child-open-any,
 
   /etc/shells r,
 

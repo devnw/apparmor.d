@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -48,15 +48,11 @@ profile apt-listbugs @{exec_path} {
   @{PROC}/@{pid}/loginuid r,
 
   # The following is needed when apt-listbugs uses debcconf GUI frontends.
-  include <abstractions/gtk>
-  include <abstractions/fonts>
-  include <abstractions/fontconfig-cache-read>
-  include <abstractions/freedesktop.org>
+  include <abstractions/desktop>
   capability dac_read_search,
-  @{bin}/lsb_release rPx -> lsb_release,
+  @{bin}/lsb_release rPx,
   @{bin}/hostname    rix,
   owner @{PROC}/@{pid}/mounts r,
-  @{HOME}/.Xauthority r,
 
   include if exists <local/apt-listbugs>
 }

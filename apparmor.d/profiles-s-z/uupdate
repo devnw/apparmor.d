@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,7 +18,7 @@ profile uupdate @{exec_path} flags=(complain) {
   @{sh_path}        rix,
 
   @{bin}/basename   rix,
-  @{bin}/which{,.debianutils}      rix,
+  @{bin}/which{,.debianutils}  rix,
   @{bin}/tr         rix,
   @{bin}/{,e}grep   rix,
   @{bin}/getopt     rix,
@@ -30,8 +30,6 @@ profile uupdate @{exec_path} flags=(complain) {
   @{bin}/rm         rix,
   @{bin}/cp         rix,
   @{bin}/expr       rix,
-
-  @{bin}/perl       rix,
   @{bin}/chmod      rix,
   @{bin}/md5sum     rix,
 
@@ -48,7 +46,7 @@ profile uupdate @{exec_path} flags=(complain) {
   /etc/devscripts.conf r,
 
   # For package building
-  owner @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  owner @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   include if exists <local/uupdate>
 }

@@ -2,16 +2,18 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = /opt/Mullvad*/resources/mullvad-setup
-profile mullvad-setup @{exec_path}  {
+@{exec_path} = /opt/Mullvad*/resources/mullvad-setup @{lib}/mullvad-vpn/mullvad-setup
+profile mullvad-setup @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
 
   @{exec_path} mr,
+
+  @{run}/mullvad-vpn rw,
 
   @{sys}/fs/cgroup/user.slice/cpu.max r,
   @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/cpu.max r,

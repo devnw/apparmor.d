@@ -2,7 +2,7 @@
 # Copyright (C) 2023 Zane Zakraisek <zz@eng.utah.edu>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,6 +10,7 @@ include <tunables/global>
 profile mutt @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/mime>
   include <abstractions/nameservice-strict>
   include <abstractions/ssl_certs>
   include <abstractions/user-download-strict>
@@ -49,7 +50,6 @@ profile mutt @{exec_path} {
   /usr/share/mutt/** r,
 
   @{etc_ro}/mailcap r,
-  /etc/mime.types r,
   /etc/mutt{,**} r,
   /etc/Muttrc r,
   /etc/Muttrc.d/{*,} r,
@@ -62,7 +62,6 @@ profile mutt @{exec_path} {
   owner @{HOME}/.mutthistory rwk,
   owner @{HOME}/.muttrc* r,
   owner @{HOME}/.signature r,  # Mutt signature file
-  owner @{HOME}/ r,
 
   # User mbox
   # Could be a file or dir depending on mbox_type variable
@@ -115,19 +114,7 @@ profile mutt @{exec_path} {
 
   profile pager {
     include <abstractions/base>
-    include <abstractions/consoles>
-
-    @{pager_path}  mr,
-
-    /usr/share/terminfo/** r,
-    /usr/share/file/misc/magic.mgc r,
-
-    owner @{HOME}/ r,
-    owner @{HOME}/.lesshs* rw,
-    owner @{HOME}/.terminfo/@{int}/* r,
-    owner @{user_cache_dirs}/lesshs* rw,
-    owner @{user_state_dirs}/ r,
-    owner @{user_state_dirs}/lesshs* rw,
+    include <abstractions/app/pager>
 
     # This is the file that holds the message
     owner /{var/,}tmp/mutt* rw,
@@ -144,8 +131,8 @@ profile mutt @{exec_path} {
     @{bin}/gpgsm    mr,
     @{bin}/pgpewrap mr,
 
-    owner @{HOME}/@{XDG_GPG_DIR}/ rw,
-    owner @{HOME}/@{XDG_GPG_DIR}/** rwkl -> @{HOME}/@{XDG_GPG_DIR}/**,
+    owner @{user_gpg_dirs}/ rw,
+    owner @{user_gpg_dirs}/** rwlk -> @{user_gpg_dirs}/**,
 
     owner /{var/,}tmp/mutt* lrw,
 

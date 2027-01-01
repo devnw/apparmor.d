@@ -3,11 +3,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/blkdeactivate
+@{exec_path} = @{sbin}/blkdeactivate
 profile blkdeactivate @{exec_path} flags=(complain) {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
@@ -15,16 +15,18 @@ profile blkdeactivate @{exec_path} flags=(complain) {
   @{exec_path} rm,
 
   @{sh_path}             rix,
-  @{bin}/dmsetup        rPUx,
-  @{bin}/grep            rix,
+  @{sbin}/dmsetup        rPx,
+  @{bin}/{,e}grep        rix,
   @{bin}/touch           rix,
   @{bin}/lsblk           rPx,
-  @{bin}/lvm             rPx,
-  @{bin}/multipathd      rPx,
+  @{sbin}/lvm            rPx,
+  @{sbin}/multipathd     rPx,
   @{bin}/sort            rix,
   @{bin}/umount          rPx,
 
   @{sys}/devices/virtual/block/*/holders/ r,
+
+  @{PROC}/@{pid}/cgroup r,
 
   /dev/tty rw,
 

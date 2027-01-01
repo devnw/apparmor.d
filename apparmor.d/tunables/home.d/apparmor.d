@@ -3,6 +3,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
+#aa:only fedora
+# ostree/bootc Fedora Atomic variants keep homes at /var/home/<user>, /home a
+# symlink; AppArmor matches the resolved path, not through the symlink.
+@{HOMEDIRS}+=/var/home/
+
 # To allow extended personalisation by the user without breaking everything.
 # All apparmor profiles should always use the variables defined here.
 
@@ -21,13 +26,11 @@
 
 # Define extended user directories not defined in the XDG standard but commonly
 # used in profiles
-@{XDG_SCREENSHOTS_DIR}="Pictures/Screenshots"
-@{XDG_WALLPAPERS_DIR}="Pictures/Wallpapers"
 @{XDG_BOOKS_DIR}="Books"
-@{XDG_GAMES_DIR}="Games"
+@{XDG_GAMES_DIR}="Games" @{XDG_DATA_DIR}/games
 @{XDG_PROJECTS_DIR}="Projects"
 @{XDG_WORK_DIR}="Work"
-@{XDG_MAIL_DIR}="Mail" ".{m,M}ail"
+@{XDG_MAIL_DIR}="[mM]ail" ".[mM]ail"
 @{XDG_SYNC_DIR}="Sync"
 @{XDG_TORRENTS_DIR}="Torrents"
 @{XDG_GAMESSTUDIO_DIR}="unity3d"
@@ -47,7 +50,7 @@
 @{XDG_PASSWORDSTORE_DIR}=".password-store"
 
 # Define user personal private directories
-@{XDG_PRIVATE_DIR}=".{p,P}rivate" "{p,P}rivate"
+@{XDG_PRIVATE_DIR}=".[pP]rivate" "[pP]rivate"
 
 # Full path of the XDG Base Directory 
 @{user_cache_dirs}=@{HOME}/@{XDG_CACHE_DIR}
@@ -73,5 +76,8 @@
 @{user_ssh_dirs}=@{HOME}/@{XDG_SSH_DIR} @{MOUNTS}/@{XDG_SSH_DIR}
 @{user_passwordstore_dirs}=@{HOME}/@{XDG_PASSWORDSTORE_DIR} @{MOUNTS}/@{XDG_PASSWORDSTORE_DIR}
 @{user_private_dirs}=@{HOME}/@{XDG_PRIVATE_DIR} @{MOUNTS}/@{XDG_PRIVATE_DIR}
+
+# Similar system-wide paths
+@{system_games_dirs}=/usr/games /var/lib/games
 
 # vim:syntax=apparmor

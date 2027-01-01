@@ -2,17 +2,18 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/auditd
+@{exec_path} = @{sbin}/auditd
 profile auditd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
 
   capability audit_control,
   capability chown,
+  capability fowner,
   capability fsetid,
   capability sys_nice,
   capability sys_resource,
@@ -22,15 +23,20 @@ profile auditd @{exec_path} flags=(attach_disconnected) {
   @{exec_path} mr,
 
   /etc/audit/{,**} r,
+  /etc/userdb/ r,
 
   /etc/machine-id r,
+  /var/lib/dbus/machine-id r,
 
-  /var/log/audit/{,**} rw,
+  / r,
+  /var/ r,
+  @{log}/ r,
+  @{log}/audit/{,**} rw,
 
-  @{att}/@{run}/systemd/userdb/io.systemd.DynamicUser rw,
-
+        @{run}/auditd.state rw,
+  owner @{run}/audit/ w,
+  owner @{run}/audit/auditd.pid rwl,
   owner @{run}/auditd.pid rwl,
-  owner @{run}/auditd.state rw,
 
         @{PROC}/@{pid}/ r,
   owner @{PROC}/@{pid}/attr/current r,

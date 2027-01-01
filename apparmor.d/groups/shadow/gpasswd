@@ -3,12 +3,12 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/gpasswd
-profile gpasswd @{exec_path} {
+profile gpasswd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
@@ -32,8 +32,9 @@ profile gpasswd @{exec_path} {
   @{etc_ro}/login.defs r,
 
   /etc/{group,gshadow} rw,
-  /etc/{group,gshadow}.@{pid} w,
   /etc/{group,gshadow}- w,
+  /etc/{group,gshadow}.@{pid} w,
+  /etc/{group,gshadow}.cio@{rand6} w,
   /etc/{group,gshadow}+ rw,
   /etc/group.lock wl -> /etc/group.@{pid},
   /etc/gshadow.lock wl -> /etc/gshadow.@{pid},

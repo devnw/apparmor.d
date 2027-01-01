@@ -2,11 +2,11 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{runtime} = SteamLinuxRuntime_sniper
+@{runtime} = SteamLinuxRuntime_{sniper,soldier}
 @{share_dirs} = @{user_share_dirs}/Steam @{HOME}/.steam/debian-installation
 @{lib_dirs} = @{share_dirs}/ubuntu@{int2}_{32,64} @{share_dirs}/linux{32,64}
 @{runtime_dirs} = @{lib_dirs}/steam-runtime{,-sniper}
@@ -33,8 +33,6 @@ profile steamerrorreporter @{exec_path} flags=(attach_disconnected) {
 
   owner @{tmp}/dumps/ r,
   owner @{tmp}/dumps/*_log.txt rw,
-
-  owner @{PROC}/@{pid}/status r,
 
   include if exists <local/steamerrorreporter>
 }

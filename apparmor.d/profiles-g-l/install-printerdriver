@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,8 +15,7 @@ profile install-printerdriver @{exec_path} flags=(complain) {
 
   @{exec_path} mrix,
 
-  @{sh_path}            rix,
-  @{python_path} r,
+  @{sh_path}    rix,
 
   /usr/share/system-config-printer/{,**} r,
 

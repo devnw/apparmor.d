@@ -3,15 +3,16 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/rngd
+@{exec_path} = @{sbin}/rngd
 profile rngd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/devices-usb>
   include <abstractions/nameservice-strict>
+  include <abstractions/pcscd>
 
   capability dac_read_search,
   capability net_admin,
@@ -24,9 +25,11 @@ profile rngd @{exec_path} flags=(attach_disconnected) {
 
   /etc/conf.d/rngd r,
   /etc/machine-id r,
-  /etc/{,opensc/}opensc.conf r,
   /var/lib/dbus/machine-id r,
 
+  / r,
+
+  @{sys}/devices/**/uevent r,
   @{sys}/devices/virtual/misc/hw_random/rng_available r,
 
   @{PROC}/sys/kernel/random/poolsize r,

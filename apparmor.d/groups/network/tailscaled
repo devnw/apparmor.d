@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,8 +10,17 @@ include <tunables/global>
 profile tailscaled @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
+  include <abstractions/cgroup-limits>
+  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/lo/udp>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/http>
+  include <abstractions/network/out/https>
   include <abstractions/ssl_certs>
+  include <abstractions/sys/dmi>
+  include <abstractions/tpm>
+  include <abstractions/network-manager-observe>
 
   capability dac_read_search,
   capability mknod,
@@ -20,67 +29,84 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   capability sys_ptrace,
   capability syslog,
 
-  network inet dgram,
-  network inet raw,
-  network inet stream,
-  network inet6 dgram,
-  network inet6 raw,
-  network inet6 stream,
-  network netlink raw,
-  network packet dgram,
+  # See https://tailscale.com/docs/reference/faq/firewall-ports
+  # Direct WireGuard tunnels, from the default local port to any peer
+  network (bind send receive) udp port=41641,
 
-  ptrace (read),
+  # STUN, to DERP servers only
+  network (connect send receive) udp peer=(port=3478),
 
-  #aa:dbus talk bus=system name=org.freedesktop.resolve1 label=systemd-resolved
+  # PeerAPI, listens on a random port of the node's tailnet addresses
+  network bind tcp port=0,
+  network (accept listen send receive) tcp port=32768-60999, # ip_local_port_range
+
+  ptrace read,
+
+  signal send set=kill peer=loginctl,
+
+  #aa:dbus talk bus=system name=org.freedesktop.resolve1 label="@{p_systemd_resolved}"
 
   @{exec_path} mr,
 
-  @{bin}/ip                 rix,
+  @{bin}/ip                 rix, #aa:lint ignore=sbin
+  @{sbin}/ip                rix,
+  @{bin}/loginctl           rPx,
+  @{bin}/pacman             rPx, # TODO: ro pacman
   @{bin}/resolvectl         rPx,
-  @{bin}/xtables-nft-multi  rix,
+  @{sbin}/resolvconf        rix,
+  @{sbin}/xtables-{nft,legacy}-multi  rix,
 
   @{bin}/systemctl  rCx -> systemctl,
 
   /etc/iproute2/rt_tables r,
   /etc/apt/sources.list.d/tailscale.list r,
+  /etc/os-release r,
 
   @{etc_rw}/resolv.*.conf rw,
   @{etc_rw}/resolv.conf rw,
   @{etc_rw}/resolv.conf.*.tmp rw,
+
+  /etc/ r,
+  /etc/**/ r,
+  /etc/os-release r,
 
   owner /var/cache/{,**} rw,
   owner /var/lib/tailscale/{,**} rw,
 
   owner @{user_share_dirs}/tailscale/{,**} rw,
 
-  owner @{run}/systemd/notify w,
   owner @{run}/tailscale/{,**} rw,
 
-  @{sys}/devices/virtual/dmi/id/{bios_vendor,product_name} r,
+  @{sys}/devices/virtual/net/tailscale@{int}/queues/ r,
+  @{sys}/fs/cgroup/system.slice/tailscaled.service/cpu.max r,
 
   @{PROC}/ r,
   @{PROC}/@{pid}/mounts r,
+  @{PROC}/@{pid}/mountinfo r,
   @{PROC}/@{pid}/net/{,**} r,
   @{PROC}/@{pids}/cmdline r,
   @{PROC}/@{pids}/fd/ r,
   @{PROC}/@{pids}/net/route r,
-  @{PROC}/1/cgroup r,
+  @{PROC}/@{pids}/cgroup r,
   @{PROC}/1/environ r,
   @{PROC}/1/stat r,
   @{PROC}/cmdline r,
   @{PROC}/sys/kernel/osrelease r,
   @{PROC}/sys/net/{,**} r,
+  @{PROC}/sys/net/ipv4/conf/all/src_valid_mark w,
 
   /dev/net/tun rw,
 
   profile systemctl {
     include <abstractions/base>
     include <abstractions/app/systemctl>
+    include <abstractions/network/netlink>
 
     capability mknod,
     capability net_admin,
 
-    network netlink raw,
+    @{PROC}/ r,
+    @{PROC}/@{pid}/fd/ r,
 
     /dev/net/tun rw,
 

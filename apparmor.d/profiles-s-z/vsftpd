@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,7 +12,7 @@ profile vsftpd @{exec_path} {
   include <abstractions/base>
   include <abstractions/authentication>
   include <abstractions/hosts_access>
-  include <abstractions/nameservice>
+  include <abstractions/nameservice-strict>
   include <abstractions/wutmp>
 
   # To be able to listen on ports < 1024
@@ -41,6 +41,12 @@ profile vsftpd @{exec_path} {
   capability dac_read_search,
   # If session_support=YES, vsftpd will also try and update utmp and wtmp
 
+  network inet dgram,
+  network inet stream,
+  network inet6 dgram,
+  network inet6 stream,
+  network netlink raw,
+
   @{exec_path} mr,
 
   # To validate allowed users shells
@@ -60,8 +66,8 @@ profile vsftpd @{exec_path} {
   /etc/vsftpd/certs/*.key r,
 
   # Logs
-  /var/log/vsftpd.log wk,
-  /var/log/xferlog w,
+  @{log}/vsftpd.log wk,
+  @{log}/xferlog w,
 
   # A directory which vsftpd will try to change into after a user login
   # Set "rw" when vsftpd allows users to send files

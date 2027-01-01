@@ -2,23 +2,23 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{path} = /org/gnome/evince
 
 @{exec_path} = @{bin}/evince @{lib}/evinced
 profile evince @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.FileManager1>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gnome.SessionManager>
+  include <abstractions/bus/session/org.freedesktop.FileManager1>
+  include <abstractions/cgroup-limits>
   include <abstractions/dconf-write>
   include <abstractions/gnome-strict>
-  include <abstractions/ibus>
+  include <abstractions/ibus-strict>
+  include <abstractions/mediakeys>
   include <abstractions/nameservice-strict>
+  include <abstractions/screen-inhibit>
   include <abstractions/thumbnails-cache-write>
   include <abstractions/user-download-strict>
   include <abstractions/user-read-strict>
@@ -30,7 +30,6 @@ profile evince @{exec_path} {
 
   #aa:dbus own bus=session name=org.gnome.evince
 
-  #aa:dbus talk bus=session name=org.gnome.SettingsDaemon.MediaKeys label=gsd-media-keys
   #aa:dbus talk bus=session name=org.gtk.vfs label="gvfsd{,-*}"
 
   @{exec_path} rix,
@@ -41,16 +40,17 @@ profile evince @{exec_path} {
   /usr/share/djvu/{,**} r,
   /usr/share/evince/{,**} r,
   /usr/share/ghostscript/{,**} r,
-  /usr/share/poppler/{,**} r,
   /usr/share/thumbnailers/{,*} r,
 
-  owner @{user_share_dirs}/ r,
   owner @{user_share_dirs}/gvfs-metadata/{,*} r,
   owner @{user_config_dirs}/evince/{,*} rw,
 
+  owner @{tmp}/.goutputstream-@{rand6} rw,
   owner @{tmp}/*.pdf r,
   owner @{tmp}/evince-@{int}/{,**} rw,
-  owner @{tmp}/gtkprint* rw,
+  owner @{tmp}/gtkprint_@{rand6} rw,
+  owner @{tmp}/gtkprint@{rand6} rw,
+  owner @{tmp}/org.gnome.Evince-@{int}/{,**} rw,
 
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mountinfo r,

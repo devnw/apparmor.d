@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,7 +16,9 @@ profile crontab @{exec_path} {
 
   capability audit_write,
   capability chown,
+  capability dac_override,
   capability dac_read_search,
+  capability fsetid,
   capability net_admin,
   capability setgid,
   capability setuid,
@@ -28,16 +30,19 @@ profile crontab @{exec_path} {
   @{sh_path}             rix,
   @{editor_path}         rCx -> editor,
 
-  @{etc_ro}/environment r,
-  @{etc_ro}/security/*.conf r,
+  @{lib}/systemd-cron/crontab_setgid PUx,
+  @{lib}/systemd/system-generators/systemd-crontab-generator PUx,
+
   /etc/cron.{allow,deny} r,
-  /etc/pam.d/* r,
 
   /var/spool/cron/ r,
   /var/spool/cron/** rw,
 
   owner @{user_cache_dirs}/crontab/crontab.bak rw,
 
+  @{run}/crond.reboot w,
+
+  @{tmp}/#@{int} rw,
   @{tmp}/crontab.@{rand6} rw,
   @{tmp}/crontab.@{rand6}/ rw,
   @{tmp}/crontab.@{rand6}/crontab rwl,

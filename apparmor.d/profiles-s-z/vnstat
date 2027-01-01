@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,6 +11,8 @@ include <tunables/global>
 profile vnstat @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/sys/hwmon-temp>
+  include <abstractions/sys/statistics>
 
   capability chown,
   capability dac_override,
@@ -24,9 +26,6 @@ profile vnstat @{exec_path} {
   /var/lib/vnstat/vnstat.db-journal rw,
 
   @{sys}/class/net/ r,
-
-  @{sys}/devices/@{pci}/net/*/statistics/{tx,rx}_{bytes,packets} r,
-  @{sys}/devices/virtual/net/*/statistics/{tx,rx}_{bytes,packets} r,
 
   @{sys}/devices/@{pci}/net/*/speed r,
   @{sys}/devices/virtual/net/*/speed r,
@@ -43,8 +42,7 @@ profile vnstat @{exec_path} {
   deny @{PROC}/uptime r,
   deny @{PROC}/diskstats r,
   deny @{PROC}/loadavg r,
-  deny @{sys}/devices/**/hwmon/**/temp*_input r,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
   deny network inet dgram,
   deny network inet6 dgram,
 

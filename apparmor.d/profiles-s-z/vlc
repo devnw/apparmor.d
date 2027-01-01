@@ -3,31 +3,30 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/{c,}vlc
-profile vlc @{exec_path} {
+profile vlc @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.ScreenSaver>
-  include <abstractions/bus/org.freedesktop.secrets>
-  include <abstractions/bus/org.kde.kwalletd>
-  include <abstractions/bus/org.kde.StatusNotifierWatcher>
+  include <abstractions/camera>
+  include <abstractions/consoles>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/devices-usb>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/gstreamer>
-  include <abstractions/ibus>
+  include <abstractions/ibus-strict>
+  include <abstractions/mpris>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-settings-write>
+  include <abstractions/screensaver>
+  include <abstractions/secrets-service>
   include <abstractions/ssl_certs>
+  include <abstractions/thumbnails-cache-read>
   include <abstractions/user-download-strict>
 
   network inet dgram,
@@ -36,13 +35,11 @@ profile vlc @{exec_path} {
   network inet6 stream,
   network netlink raw,
 
-  #aa:dbus own bus=session name=org.mpris.MediaPlayer2.vlc
-  #aa:dbus talk bus=session name=org.mpris.MediaPlayer2.Player label=unconfined
-
   @{exec_path} mrix,
 
   @{open_path}           rPx -> child-open-help,
   @{bin}/xdg-screensaver rPx,
+  @{bin}/proxy            Cx -> proxy,
 
   /usr/share/vlc/{,**} r,
 
@@ -56,11 +53,11 @@ profile vlc @{exec_path} {
   owner @{user_torrents_dirs}/{,**} rw,
   owner @{user_videos_dirs}/{,**} rw,
 
-  owner @{user_cache_dirs}/vlc/ rw,
   owner @{user_cache_dirs}/vlc/{,**} rw,
 
   owner @{user_config_dirs}/vlc/ rw,
-  owner @{user_config_dirs}/vlc/** rwkl -> @{user_config_dirs}/vlc/#@{int},
+  owner @{user_config_dirs}/vlc/** rwlk -> @{user_config_dirs}/vlc/#@{int},
+  owner @{user_config_dirs}/vlcrc r,
 
   owner @{user_share_dirs}/vlc/{,**} rw,
 
@@ -75,22 +72,23 @@ profile vlc @{exec_path} {
 
   @{run}/mount/utab r,
 
-  @{sys}/devices/virtual/dmi/id/board_name r,
-  @{sys}/devices/virtual/dmi/id/board_vendor r,
-  @{sys}/devices/virtual/dmi/id/board_version r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/product_version r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
-
         /dev/shm/#@{int} rw,
-        /dev/snd/ r,
-        /dev/tty r,
-        /dev/video@{int} rw,
-  owner /dev/tty@{int} rw,
+        /dev/snd/controlC@{int} rw,
+        /dev/snd/pcmC@{int}D@{int}[cp] rw,
+  owner /dev/tty@{u8} rw,
 
   # Silencer
   deny @{lib}/@{multiarch}/vlc/{,**} w,
   deny @{user_share_dirs}/gvfs-metadata/{*,} r,
+
+  profile proxy {
+    include <abstractions/base>
+    include <abstractions/dconf-write>
+
+    @{bin}/proxy mr,
+
+    include if exists <local/vlc_proxy>
+  }
 
   include if exists <local/vlc>
 }

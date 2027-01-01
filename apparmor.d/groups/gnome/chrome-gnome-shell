@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,6 +10,7 @@ include <tunables/global>
 profile chrome-gnome-shell @{exec_path} {
   include <abstractions/base>
   include <abstractions/dconf-write>
+  include <abstractions/gschemas>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
   include <abstractions/ssl_certs>
@@ -21,9 +22,6 @@ profile chrome-gnome-shell @{exec_path} {
   network netlink raw,
 
   @{exec_path} mr,
-  @{bin}/ r,
-
-  /usr/share/glib-2.0/schemas/gschemas.compiled r,
 
   owner @{PROC}/@{pid}/mounts r,
 

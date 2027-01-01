@@ -3,22 +3,23 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/coredumpctl
-profile coredumpctl @{exec_path} flags=(complain) {
+profile coredumpctl @{exec_path} {
   include <abstractions/base>
-  include <abstractions/consoles>
   include <abstractions/bus-system>
+  include <abstractions/bus/system/org.freedesktop.systemd1>
+  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
   capability dac_read_search,
   capability net_admin,
   capability sys_resource,
 
-  signal (send) peer=child-pager,
+  signal send peer=child-pager,
 
   @{exec_path} mr,
 
@@ -29,11 +30,11 @@ profile coredumpctl @{exec_path} flags=(complain) {
   /var/lib/dbus/machine-id r,
   /etc/machine-id r,
 
-  /var/lib/systemd/coredump/core.*.@{int}.@{hex}.@{int}.@{int}.zst r,
+  /var/lib/systemd/coredump/{,**} r,
 
-  /{run,var}/log/journal/ r,
-  /{run,var}/log/journal/@{hex32}/ r,
-  /{run,var}/log/journal/@{hex32}/* r,
+  @{log}/journal/ r,
+  @{log}/journal/@{hex32}/ r,
+  @{log}/journal/@{hex32}/* r,
 
   owner @{tmp}/*.coredump w,
   owner @{tmp}/core.* w,
@@ -45,29 +46,38 @@ profile coredumpctl @{exec_path} flags=(complain) {
 
   profile gdb {
     include <abstractions/base>
+    include <abstractions/consoles>
     include <abstractions/python>
 
-    ptrace (trace),
+    ptrace trace,
+
+    signal receive peer=coredumpctl,
 
     @{bin}/gdb    mr,
     @{bin}/iconv  rix,
 
     @{bin}/* r,
 
+    @{lib}/sysimage/rpm/*.db rk,
+
     /usr/share/gcc-[0-9]*/python/{,**} r,
     /usr/share/gcc/** r,
     /usr/share/gdb/{,**} r,
+    /usr/share/gdb/python/{,**/}__pycache__/ w,
+    /usr/share/gdb/python/{,**/}__pycache__/**.pyc w,
+    /usr/share/gdb/python/{,**/}__pycache__/**.pyc.@{u64} w,
     /usr/share/glib-2.0/gdb/{,**} r,
     /usr/share/terminfo/** r,
 
-    /etc/inputrc r,
     /etc/gdb/** r,
+    /etc/gdbinit r,
+    /etc/inputrc r,
 
     owner /var/tmp/coredump-* rw,
 
     @{PROC}/@{pids}/fd/  r,
 
-  include if exists <local/coredumpctl_gdb>
+    include if exists <local/coredumpctl_gdb>
   }
 
   include if exists <local/coredumpctl>

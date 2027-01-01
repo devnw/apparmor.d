@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,19 +11,21 @@ include <tunables/global>
 profile update-desktop-database @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
-  include <abstractions/consoles>
-  include <abstractions/freedesktop.org>
+  include <abstractions/desktop-files>
 
   capability dac_override,
   capability dac_read_search,
 
   @{exec_path} mr,
 
-  @{system_share_dirs}/*ubuntu/applications/.mimeinfo.cache.* rw,
+  @{system_share_dirs}/*ubuntu/applications/.mimeinfo.cache.@{rand6} rw,
   @{system_share_dirs}/*ubuntu/applications/mimeinfo.cache w,
 
-  @{system_share_dirs}/applications/.mimeinfo.cache.* rw,
+  @{system_share_dirs}/applications/.mimeinfo.cache.@{rand6} rw,
+  @{system_share_dirs}/applications/intent.cache w,
+  @{system_share_dirs}/applications/intent.cache.@{rand6} w,
   @{system_share_dirs}/applications/mimeinfo.cache w,
+  @{system_share_dirs}/applications/mimeinfo.cache.@{rand6} w,
 
   /usr/share/byobu/desktop/* r,
 

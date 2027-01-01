@@ -1,0 +1,56 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/dpkg-maintscript-helper
+profile dpkg-maintscript-helper @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/consoles>
+
+  @{exec_path} mrix,
+
+  @{sh_path}       rix,
+  @{bin}/basename   ix,
+  @{bin}/dirname    ix,
+  @{bin}/dpkg       Cx -> dpkg,
+  @{bin}/dpkg-query Cx -> dpkg,
+  @{bin}/find       ix,
+  @{bin}/ln         ix,
+  @{bin}/mkdir      ix,
+  @{bin}/mv         ix,
+  @{bin}/realpath   ix,
+  @{bin}/rm         ix,
+  @{bin}/rmdir      ix,
+  @{bin}/touch      ix,
+  @{bin}/xargs      ix,
+
+  /usr/share/dpkg/sh/* r,
+
+  /etc/**.dpkg-remove w,
+
+  /tmp/tmp.@{rand10} rw,
+
+  profile dpkg {
+    include <abstractions/base>
+    include <abstractions/apt>
+    include <abstractions/consoles>
+
+    capability dac_read_search,
+
+    @{bin}/dpkg mr,
+    @{bin}/dpkg-query mrpx,
+
+    /etc/dpkg/dpkg.cfg r,
+    /etc/dpkg/dpkg.cfg.d/{,*} r,
+
+    include if exists <local/dpkg-maintscript-helper_dpkg>
+  }
+
+  include if exists <local/dpkg-maintscript-helper>
+}
+
+# vim:syntax=apparmor

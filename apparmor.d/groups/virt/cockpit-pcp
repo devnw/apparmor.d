@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -26,8 +26,8 @@ profile cockpit-pcp @{exec_path} {
 
   /var/lib/pcp/{,**} rw,
 
-  /var/log/pcp/pmlogger/ r,
-  /var/log/pcp/pmlogger/** r,
+  @{log}/pcp/pmlogger/ r,
+  @{log}/pcp/pmlogger/** r,
 
   @{sys}/fs/cgroup/{,**/} r,
   @{sys}/fs/cgroup/**/{memory,cpu}* r,

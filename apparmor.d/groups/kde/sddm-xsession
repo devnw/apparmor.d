@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -23,11 +23,11 @@ profile sddm-xsession @{exec_path} {
   @{bin}/{m,g,}awk  rix,
   @{bin}/cat        rix,
   @{bin}/chmod      rix,
-  @{bin}/csh        rix,
   @{bin}/date       rix,
-  @{bin}/fish       rix,
+  @{bin}/dpkg-query rpx,
+  @{bin}/gettext    rix,
   @{bin}/gettext.sh r,
-  @{bin}/gpgconf   rCx -> gpg,
+  @{bin}/gpgconf    rCx -> gpg,
   @{bin}/id         rix,
   @{bin}/locale     rix,
   @{bin}/locale-check rix,
@@ -37,15 +37,15 @@ profile sddm-xsession @{exec_path} {
   @{bin}/sed        rix,
   @{bin}/stat       rix,
   @{bin}/tail       rix,
-  @{bin}/tcsh       rix,
   @{bin}/tempfile   rix,
   @{bin}/touch      rix,
-  @{bin}/which{,.*} rix,
-  @{bin}/zsh        rix,
+  @{bin}/tr         rix,
+  @{bin}/which{,.debianutils} rix,
 
   @{bin}/dbus-update-activation-environment  rCx -> dbus,
   @{bin}/flatpak                             rPx,
   @{bin}/numlockx                            rPx,
+  @{bin}/xbrlapi                             rPx,
   @{bin}/xhost                               rPx,
   @{bin}/xrdb                                rPx,
   /etc/X11/Xsession                          rPx,
@@ -60,7 +60,9 @@ profile sddm-xsession @{exec_path} {
 
   @{system_share_dirs}/im-config/data/{,*} r,
   @{system_share_dirs}/im-config/xinputrc.common r,
+  @{system_share_dirs}/libdebuginfod-common/debuginfod.sh r,
 
+  /etc/debuginfod/{,**} r,
   /etc/default/{,*} r,
   /etc/X11/{,**} r,
 
@@ -71,7 +73,7 @@ profile sddm-xsession @{exec_path} {
 
   owner @{tmp}/xsess-env-* rw,
   owner @{tmp}/file* rw,
-  audit owner @{tmp}/tmp.* rw,
+  owner @{tmp}/tmp.@{rand10} rw,
 
   owner @{PROC}/@{pid}/loginuid r,
 
@@ -90,6 +92,16 @@ profile sddm-xsession @{exec_path} {
 
   profile dbus {
     include <abstractions/base>
+    include <abstractions/bus-session>
+
+    dbus send bus=session path=/org/freedesktop/DBus
+        interface=org.freedesktop.DBus
+        member=UpdateActivationEnvironment
+        peer=(name=org.freedesktop.DBus, label="@{p_dbus_session}"),
+    dbus send bus=session path=/org/freedesktop/systemd1
+        interface=org.freedesktop.systemd1.Manager
+        member=SetEnvironment
+        peer=(name=org.freedesktop.systemd1, label="@{p_systemd_user}"),
 
     @{bin}/dbus-update-activation-environment mr,
 
@@ -118,13 +130,15 @@ profile sddm-xsession @{exec_path} {
     @{bin}/gpg-agent         rPx,
     @{bin}/gpg-connect-agent rix,
 
-    @{HOME}/@{XDG_GPG_DIR}/*.conf r,
+    @{user_gpg_dirs}/*.conf r,
 
     @{PROC}/@{pid}/fd/ r,
     @{PROC}/@{pid}/task/@{tid}/comm rw,
 
-          /dev/tty@{int} rw,
-    owner /dev/pts/@{int} rw,
+    owner @{HOME}/.xsession-errors w,
+
+          /dev/tty@{u8} rw,
+    owner /dev/pts/@{u16} rw,
 
     deny @{user_share_dirs}/sddm/* rw,
 

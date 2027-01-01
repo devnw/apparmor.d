@@ -3,11 +3,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/sfdisk
+@{exec_path} = @{sbin}/sfdisk
 profile sfdisk @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -16,6 +16,8 @@ profile sfdisk @{exec_path} {
   capability sys_admin,
 
   @{exec_path} mr,
+
+  /var/tmp/.#sfdisk@{hex16} rw,
 
   # For backups
   owner @{HOME}/**.{bak,back} rwk,

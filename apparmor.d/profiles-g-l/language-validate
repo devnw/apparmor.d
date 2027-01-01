@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,11 +15,12 @@ profile language-validate @{exec_path} flags=(attach_disconnected) {
   @{exec_path} mrix,
 
   @{sh_path}         rix,
-  @{bin}/grep        rix,
+  @{bin}/{,e}grep    rix,
   @{bin}/locale      rix,
+  @{bin}/perl r,
 
-  /usr/share/locale-langpack/{,*} r,
   /usr/share/language-tools/{,*} r,
+  /usr/share/locale-langpack/{,*} r,
 
   include if exists <local/language-validate>
 }

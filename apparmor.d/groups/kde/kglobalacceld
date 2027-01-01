@@ -2,33 +2,42 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+# !!! warning "TODO"
+#
+#     Deprecated with Plasma 6.8. See https://invent.kde.org/plasma/kwin/-/commit/cda286a5d0f82799b41ba9a0edeccfeaf09156e3.
+
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/kglobalaccel5 @{lib}/kglobalacceld
 profile kglobalacceld @{exec_path} {
   include <abstractions/base>
+  include <abstractions/bus-session>
   include <abstractions/kde-strict>
+
+  ptrace read peer=plasmashell,
+
+  #aa:dbus own bus=session name=org.kde.KGlobalAccel path=/kglobalaccel
 
   @{exec_path} mr,
 
   @{bin}/kstart rPx,
 
+  /usr/share/desktop-directories/{,**} r,
   /usr/share/kglobalaccel/{,**} r,
 
-  /etc/machine-id r,
-  /etc/xdg/menus/ r,
-  /etc/xdg/menus/applications-merged/ r,
-
-  owner @{user_config_dirs}/#@{int} rw,
   owner @{user_config_dirs}/kglobalshortcutsrc.lock rwk,
   owner @{user_config_dirs}/kglobalshortcutsrc* rwl,
   owner @{user_config_dirs}/khotkeysrc r,
-  owner @{user_config_dirs}/menus/ r,
-  owner @{user_config_dirs}/menus/applications-merged/ r,
+  owner @{user_config_dirs}/menus/applications-kmenuedit.menu r,
 
-  @{PROC}/sys/kernel/random/boot_id r,
+  owner @{user_state_dirs}/kglobalshortcutsstaterc rw,
+  owner @{user_state_dirs}/kglobalshortcutsstaterc.@{rand6} rwl,
+  owner @{user_state_dirs}/kglobalshortcutsstaterc.lock rwk,
+
+        @{PROC}/sys/kernel/random/boot_id r,
+  owner @{PROC}/@{pid}/mountinfo r,
 
   /dev/tty r,
 

@@ -2,18 +2,21 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+# !!! warning "TODO"
+#
+#     Deprecated with Plasma 6.8.
+
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/kwin_x11
 profile kwin_x11 @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-system>
-  include <abstractions/graphics>
-  include <abstractions/kde-strict>
+  include <abstractions/audio-client>
+  include <abstractions/bus-session>
+  include <abstractions/common/kde>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-shader-cache>
   include <abstractions/thumbnails-cache-read>
 
   network inet dgram,
@@ -22,40 +25,46 @@ profile kwin_x11 @{exec_path} {
   network inet6 stream,
   network netlink raw,
 
+  signal send set=(abrt kill term),
+
+  ptrace read,
+
+  #aa:dbus own bus=session name=org.kde.KWin
+  #aa:dbus own bus=session name=org.kde.NightColor path=/ColorCorrect
+
+  #aa:dbus talk bus=session name=org.kde.ActivityManager label=kactivitymanagerd
+  #aa:dbus talk bus=session name=org.kde.KGlobalAccel path=/kglobalaccel label=kglobalacceld
+
   @{exec_path} mrix,
 
-  @{sh_path}                 rix,
-  @{lib}/kwin_killer_helper  rix,
+  @{sh_path}                       rix,
+  @{bin}/kdialog                   rix,
+
+  @{lib}/{,@{multiarch}/libexec/}kwin_killer_helper{,_x11} rix,
 
   #aa:exec drkonqi
 
+  @{bin}/ r,
+
+  /usr/share/kwin-x11/{,**} r,
   /usr/share/kwin/{,**} r,
   /usr/share/plasma/desktoptheme/{,**} r,
 
-  /etc/machine-id r,
-  /etc/xdg/plasmarc r,
-
-  owner @{user_cache_dirs}/ r,
+  owner @{user_cache_dirs}/drkonqi/{,application-not-responding/} w,
+  owner @{user_cache_dirs}/drkonqi/application-not-responding/*.@{hex32}.*.json w,
   owner @{user_cache_dirs}/kcrash-metadata/*.ini rw,
   owner @{user_cache_dirs}/ksvg-elements r,
   owner @{user_cache_dirs}/kwin/{,**} rwl,
   owner @{user_cache_dirs}/plasma_theme_*.kcache rw,
-  owner @{user_cache_dirs}/plasma-svgelements rw,
-  owner @{user_cache_dirs}/plasma-svgelements.@{rand6} rwl -> @{user_cache_dirs}/#@{int},
-  owner @{user_cache_dirs}/plasma-svgelements.lock rwk,
-  owner @{user_cache_dirs}/plasmarc r,
+  owner @{user_cache_dirs}/plasma-svgelements@{atomic} rw,
   owner @{user_cache_dirs}/session/#@{int} rw,
 
-  owner @{user_config_dirs}/#@{int} rw,
-  owner @{user_config_dirs}/kdedefaults/plasmarc r,
+  owner @{user_config_dirs}/kaccessrc r,
   owner @{user_config_dirs}/kwinoutputconfig.json rw,
-  owner @{user_config_dirs}/kwinrc.lock rwk,
-  owner @{user_config_dirs}/kwinrc{,.@{rand6}} rwl,
+  owner @{user_config_dirs}/kwinrc@{atomic} rwlk,
   owner @{user_config_dirs}/kwinrulesrc r,
   owner @{user_config_dirs}/kxkbrc r,
-  owner @{user_config_dirs}/plasmarc r,
-  owner @{user_config_dirs}/session/#@{int} rw,
-  owner @{user_config_dirs}/session/kwin_* rwk,
+  owner @{user_config_dirs}/menus/applications-kmenuedit.menu r,
 
   owner @{user_share_dirs}/kwin/scripts/ r,
 
@@ -63,9 +72,6 @@ profile kwin_x11 @{exec_path} {
   owner @{tmp}/kwin.@{rand6} rwl,
 
   owner @{run}/user/@{uid}/kcrash_@{int} rw,
-
-  @{sys}/devices/system/node/ r,
-  @{sys}/devices/system/node/node@{int}/meminfo r,
 
   /dev/tty rw,
 

@@ -2,16 +2,18 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/cups/backend/usb
 profile cups-backend-usb @{exec_path} {
   include <abstractions/base>
+  include <abstractions/cups-backend>
   include <abstractions/devices-usb>
 
   capability net_admin,
+  capability sys_admin,
 
   network netlink raw,
 
@@ -20,7 +22,6 @@ profile cups-backend-usb @{exec_path} {
   /usr/share/cups/usb/{,**} r,
 
   /etc/cups/ppd/*.ppd r,
-  /etc/papersize r,
 
   include if exists <local/cups-backend-usb>
 }

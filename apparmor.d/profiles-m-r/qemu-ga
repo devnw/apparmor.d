@@ -2,17 +2,25 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/qemu-ga
-profile qemu-ga @{exec_path} {
+@{exec_path} = @{sbin}/qemu-ga @{bin}/qemu-ga  #aa:lint ignore=sbin
+profile qemu-ga @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+
+  capability sys_time,
+
+  network inet stream,
+  network inet6 stream,
+
+  network netlink raw,
 
   @{exec_path} mr,
 
-  audit @{bin}/systemctl Cx -> systemctl,
+  @{sbin}/hwclock  Px,
+  @{bin}/systemctl Cx -> systemctl,
 
   /etc/qemu/qemu-ga.conf r,
 
@@ -22,6 +30,7 @@ profile qemu-ga @{exec_path} {
   @{sys}/devices/system/node/ r,
   @{sys}/devices/system/node/node@{int}/meminfo r,
 
+  @{PROC}/@{pid}/net/dev r,
   @{PROC}/sys/vm/max_map_count r,
 
   /dev/vport@{int}p@{int} rw,
@@ -32,9 +41,13 @@ profile qemu-ga @{exec_path} {
 
     capability net_admin,
 
+    unix type=stream addr=@@{udbus}/bus/poweroff/system,
+    unix type=stream addr=@@{udbus}/bus/shutdown/,
     unix type=stream addr=@@{udbus}/bus/shutdown/system,
 
-    #aa:dbus talk bus=system name=org.freedesktop.login1 label=systemd-logind
+    #aa:dbus talk bus=system name=org.freedesktop.login1 label="@{p_systemd_logind}"
+
+    @{sys}/kernel/kexec_loaded r,
 
     include if exists <local/qemu-ga_systemctl>
   }

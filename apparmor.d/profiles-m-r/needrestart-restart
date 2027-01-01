@@ -1,0 +1,47 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{etc_ro}/needrestart/restart.d/*
+profile needrestart-restart @{exec_path} {
+  include <abstractions/base>
+
+  @{exec_path} mr,
+  @{sh_path} r,
+
+  @{bin}/env       mix,
+  @{bin}/kill       Cx -> kill,
+  @{bin}/systemctl  Cx -> systemctl,
+
+  @{log}/unattended-upgrades/unattended-upgrades-dpkg.log rw,
+
+  profile kill {
+    include <abstractions/base>
+
+    capability kill,
+
+    signal send,
+
+    @{bin}/kill mr,
+
+    include if exists <local/needrestart-restart_kill>
+  }
+
+  profile systemctl {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+
+    capability net_admin,
+    capability sys_ptrace,
+
+    include if exists <local/needrestart-restart_systemctl>
+  }
+
+  include if exists <local/needrestart-restart>
+}
+
+# vim:syntax=apparmor

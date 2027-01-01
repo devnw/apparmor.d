@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -28,6 +28,7 @@ profile nemo @{exec_path} {
   /usr/share/nemo/** r,
   /usr/share/thumbnailers/{,*.thumbnailer} r,
 
+  #aa:lint ignore=too-wide
   # Full access to user's data
   / r,
   /*/ r,

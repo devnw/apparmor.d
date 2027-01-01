@@ -2,7 +2,7 @@
 # Copyright (C) 2024 valoq <valoq@mailbox.org>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -19,27 +19,23 @@ profile atool @{exec_path} {
   @{bin}/7z rix,
   @{bin}/arc rix,
   @{bin}/arj rix,
-  @{bin}/bzip2 rix,
-  @{bin}/bzip2 rix,
   @{bin}/bzip rix,
+  @{bin}/bzip2 rix,
   @{bin}/compress rix,
   @{bin}/cpio rix,
   @{bin}/gunzip rix,
   @{bin}/gzip rix,
-  @{bin}/gzip rix,
   @{bin}/jar rix,
   @{bin}/lha rix,
   @{bin}/lrunzip rix,
+  @{bin}/lrz rix,
   @{bin}/lrzcat rix,
   @{bin}/lrzip rix,
-  @{bin}/lrz rix,
   @{bin}/lrztar rix,
   @{bin}/lrzuntar rix,
   @{bin}/lzip rix,
   @{bin}/lzma rix,
   @{bin}/lzop rix,
-  @{bin}/lzop rix,
-  @{lib}/p7zip/7z rix,
   @{bin}/rar rix,
   @{bin}/tar rix,
   @{bin}/unace rix,
@@ -48,6 +44,7 @@ profile atool @{exec_path} {
   @{bin}/unzip rix,
   @{bin}/xz rix,
   @{bin}/zip rix,
+  @{lib}/p7zip/7z rix,
 
   /etc/atool.conf r,
   owner @{HOME}/.atoolrc r,

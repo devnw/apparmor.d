@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -34,6 +34,8 @@ profile ntfs-3g @{exec_path} flags=(attach_disconnected) {
   mount fstype=fuseblk /dev/dm-[0-9]* -> @{MOUNTS}/,
   mount fstype=fuseblk /dev/dm-[0-9]* -> @{MOUNTS}/*/,
 
+  mount fstype=fuseblk /dev/{s,v}d[a-z]*[0-9]* -> /tmp/fsa/*/, # fsarchiver
+
   umount @{MOUNTDIRS}/,
   umount @{MOUNTS}/,
   umount @{MOUNTS}/*/,
@@ -53,7 +55,6 @@ profile ntfs-3g @{exec_path} flags=(attach_disconnected) {
   owner @{PROC}/@{pid}/mounts r,
 
   /dev/fuse rw,
-  /dev/tty@{int} rw,
 
   include if exists <local/ntfs-3g>
 }

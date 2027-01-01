@@ -2,7 +2,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+# !!! warning "TODO"
+#
+#     Deprecated with Plasma 6.8. See https://invent.kde.org/plasma/kwin/-/commit/cda286a5d0f82799b41ba9a0edeccfeaf09156e3.
+
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,22 +14,31 @@ include <tunables/global>
 profile kcminit @{exec_path} {
   include <abstractions/base>
   include <abstractions/bus-session>
-  include <abstractions/gtk>
+  include <abstractions/bus/session/org.freedesktop.systemd1>
   include <abstractions/kde-strict>
+  include <abstractions/ibus-strict>
+
+  #aa:dbus own bus=session name=org.kde.{KCMI,kcmi}nit path=/kcminit
+
+  #aa:dbus talk bus=session name=org.kde.KSplash path=/KSplash label=ksplashqml
+  #aa:dbus talk bus=session name=org.kde.KWin label=kwin_wayland
 
   @{exec_path} mr,
 
   @{bin}/xrdb      rPx,
   @{bin}/xsetroot  rPx,
 
-  /etc/machine-id r,
   /etc/xdg/kcmdisplayrc r,
+  /etc/X11/xorg.conf r,
+  /usr/share/color/icc/{,**} r,
 
   owner @{HOME}/.Xdefaults r,
 
-  owner @{user_config_dirs}/#@{int} rw,
   owner @{user_config_dirs}/gtkrc-2.0{,.@{rand6}} rwl,
   owner @{user_config_dirs}/gtkrc{,.@{rand6}} rwl,
+  owner @{user_config_dirs}/kcmfonts r,
+  owner @{user_config_dirs}/kcminputrc{,.@{rand6}} rwl,
+  owner @{user_config_dirs}/kcminputrc.lock rwk,
   owner @{user_config_dirs}/kgammarc r,
   owner @{user_config_dirs}/touchpadrc r,
   owner @{user_config_dirs}/touchpadxlibinputrc r,

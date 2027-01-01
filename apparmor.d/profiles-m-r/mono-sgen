@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,11 +10,10 @@ include <tunables/global>
 profile mono-sgen @{exec_path} {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/freedesktop.org>
+  include <abstractions/desktop>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
   include <abstractions/ssl_certs>
-  include <abstractions/wayland>
 
   network inet dgram,
   network inet6 dgram,
@@ -31,14 +30,13 @@ profile mono-sgen @{exec_path} {
   /usr/share/.mono/{,**} rw,
 
   /etc/mono/{,**} r,
-  /etc/machine-id r,
 
   owner @{user_config_dirs}/openra/{,**} rw,
   owner @{user_config_dirs}/.mono/{,**} r,
 
   owner @{tmp}/*.* rw,
   owner @{tmp}/CASESENSITIVETEST* rw,
-  owner /dev/shm/mono.* rw,
+  owner /dev/shm/mono.@{int} rw,
 
   owner @{PROC}/@{pid}/fd/ r,
 

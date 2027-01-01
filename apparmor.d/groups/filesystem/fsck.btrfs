@@ -3,11 +3,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/fsck.btrfs
+@{exec_path} = @{sbin}/fsck.btrfs
 profile fsck.btrfs @{exec_path} {
   include <abstractions/base>
 
@@ -16,6 +16,10 @@ profile fsck.btrfs @{exec_path} {
   @{sh_path}        rix,
 
   /etc/fstab r,
+  /etc/nsswitch.conf r,
+  /etc/passwd r,
+
+  /dev/tty rw,
 
   include if exists <local/fsck.btrfs>
 }

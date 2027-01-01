@@ -3,15 +3,15 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/apt-extracttemplates @{lib}/apt/apt-extracttemplates
 profile apt-extracttemplates @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/consoles>
-  include <abstractions/common/apt>
 
   capability dac_read_search,
 
@@ -23,9 +23,9 @@ profile apt-extracttemplates @{exec_path} {
   /var/cache/apt/** rwk,
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
-  owner /var/log/unattended-upgrades/unattended-upgrades-dpkg.log rw,
+  owner @{log}/unattended-upgrades/unattended-upgrades-dpkg.log rw,
 
   owner @{tmp}/*.{config,template}.@{rand6} rw,
   owner /var/cache/debconf/tmp.ci/*.{config,template}.@{rand6} rw,

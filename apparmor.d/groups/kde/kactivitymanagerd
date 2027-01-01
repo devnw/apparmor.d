@@ -2,21 +2,28 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path}  =  @{lib}/kactivitymanagerd
 @{exec_path} += @{lib}/@{multiarch}/{,libexec/}kactivitymanagerd
-profile kactivitymanagerd @{exec_path} {
+profile kactivitymanagerd @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
+  include <abstractions/common/kde>
   include <abstractions/devices-usb>
-  include <abstractions/graphics>
-  include <abstractions/kde-strict>
+  include <abstractions/ibus-strict>
   include <abstractions/nameservice-strict>
   include <abstractions/recent-documents-write>
+  include <abstractions/sqlite>
   include <abstractions/thumbnails-cache-read>
+  include <abstractions/user-download-strict>
   include <abstractions/user-read-strict>
+
+  #aa:dbus own bus=session name=org.kde.ActivityManager path=/ActivityManager
+  #aa:dbus own bus=session name=org.kde.runners.activities
+
+  #aa:dbus talk bus=session name=org.kde.kglobalaccel path=/kglobalaccel label=kwin_wayland
 
   @{exec_path} mr,
 
@@ -24,22 +31,19 @@ profile kactivitymanagerd @{exec_path} {
   /usr/share/kf{5,6}/kactivitymanagerd/{,**} r,
   /usr/share/kservices{5,6}/{,**} r,
 
-  /etc/machine-id r,
+  owner @{user_desktop_dirs}/ r,
+  owner @{user_desktop_dirs}/*.desktop r,
 
-  owner @{HOME}/@{XDG_DESKTOP_DIR}/ r,
-  owner @{HOME}/@{XDG_DESKTOP_DIR}/*.desktop r,
-
-  owner @{user_config_dirs}/#@{int} rw,
-  owner @{user_config_dirs}/breezerc r,
-  owner @{user_config_dirs}/kactivitymanagerdrc.lock rwk,
-  owner @{user_config_dirs}/kactivitymanagerdrc{,.@{rand6}} rwl -> @{user_config_dirs}/#@{int},
+  owner @{user_config_dirs}/kactivitymanagerd-pluginsrc r,
   owner @{user_config_dirs}/libreoffice/**.xcu r,
   owner @{user_config_dirs}/menus/{,**} r,
 
-  owner @{user_share_dirs}/kactivitymanagerd/{,**} rwlk,
   owner @{user_share_dirs}/kservices{5,6}/{,**} r,
-  owner @{user_share_dirs}/recently-used.xbel r,
   owner @{user_share_dirs}/user-places.xbel r,
+
+  owner @{tmp}/kmail2.@{rand6} r,
+
+  @{run}/mount/utab r,
 
   owner @{run}/user/@{uid}/#@{int} rw,
   owner @{run}/user/@{uid}/*@{rand6}.*.socket rwl -> @{run}/user/@{uid}/#@{int},

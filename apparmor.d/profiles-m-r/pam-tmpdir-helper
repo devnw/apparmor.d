@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -19,7 +19,6 @@ profile pam-tmpdir-helper @{exec_path} {
   owner @{tmp}/ rw,
 
   /dev/ptmx rw,
-  /dev/tty@{int} rw,
 
   include if exists <local/pam-tmpdir-helper>
 }

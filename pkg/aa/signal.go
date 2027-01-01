@@ -6,9 +6,21 @@ package aa
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 )
 
 const SIGNAL Kind = "signal"
+
+var signalAccessBits = map[string]AccessMask{
+	"r":       1 << 0,
+	"w":       1 << 1,
+	"rw":      1 << 2,
+	"read":    1 << 3,
+	"write":   1 << 4,
+	"send":    1 << 5,
+	"receive": 1 << 6,
+}
 
 func init() {
 	requirements[SIGNAL] = requirement{
@@ -34,7 +46,7 @@ func init() {
 type Signal struct {
 	Base
 	Qualifier
-	Access []string
+	Access AccessMask
 	Set    []string
 	Peer   string
 }
@@ -54,14 +66,14 @@ func newSignal(q Qualifier, rule rule) (Rule, error) {
 		Access:    accesses,
 		Set:       set,
 		Peer:      rule.GetValuesAsString("peer"),
-	}, nil
+	}, rule.ValidateMapKeys([]string{"set", "peer"})
 }
 
 func newSignalFromLog(log map[string]string) Rule {
 	return &Signal{
 		Base:      newBaseFromLog(log),
 		Qualifier: newQualifierFromLog(log),
-		Access:    Must(toAccess(SIGNAL, log["requested_mask"])),
+		Access:    Must(toAccess(SIGNAL, requestedFromLog(log))),
 		Set:       []string{log["signal"]},
 		Peer:      log["peer"],
 	}
@@ -69,6 +81,10 @@ func newSignalFromLog(log map[string]string) Rule {
 
 func (r *Signal) Kind() Kind {
 	return SIGNAL
+}
+
+func (r *Signal) AccessStrings() []string {
+	return r.Access.Strings(SIGNAL)
 }
 
 func (r *Signal) Constraint() Constraint {
@@ -80,8 +96,17 @@ func (r *Signal) String() string {
 }
 
 func (r *Signal) Validate() error {
-	if err := validateValues(r.Kind(), "access", r.Access); err != nil {
+	if err := validateAccess(r.Kind(), r.Access); err != nil {
 		return fmt.Errorf("%s: %w", r, err)
+	}
+	// Normalize signal set names (strip leading zeros from rtmin+NNN)
+	for i, s := range r.Set {
+		if after, ok := strings.CutPrefix(s, "rtmin+"); ok {
+			numStr := after
+			if n, err := strconv.Atoi(numStr); err == nil {
+				r.Set[i] = fmt.Sprintf("rtmin+%d", n)
+			}
+		}
 	}
 	if err := validateValues(r.Kind(), "set", r.Set); err != nil {
 		return fmt.Errorf("%s: %w", r, err)
@@ -91,7 +116,7 @@ func (r *Signal) Validate() error {
 
 func (r *Signal) Compare(other Rule) int {
 	o, _ := other.(*Signal)
-	if res := compare(r.Access, o.Access); res != 0 {
+	if res := compareAccessMask(r.Access, o.Access, SIGNAL); res != 0 {
 		return res
 	}
 	if res := compare(r.Set, o.Set); res != 0 {
@@ -111,10 +136,10 @@ func (r *Signal) Merge(other Rule) bool {
 	}
 	switch {
 	case r.Peer == o.Peer && compare(r.Set, o.Set) == 0:
-		r.Access = merge(r.Kind(), "access", r.Access, o.Access)
+		r.Access |= o.Access
 		b := &r.Base
 		return b.merge(o.Base)
-	case r.Peer == o.Peer && compare(r.Access, o.Access) == 0:
+	case r.Peer == o.Peer && compareAccessMask(r.Access, o.Access, SIGNAL) == 0:
 		r.Set = merge(r.Kind(), "set", r.Set, o.Set)
 		b := &r.Base
 		return b.merge(o.Base)
@@ -122,11 +147,16 @@ func (r *Signal) Merge(other Rule) bool {
 	return false
 }
 
+func (r *Signal) mergeKey(b *strings.Builder) {
+	writeQualifierKey(b, r.Qualifier)
+	b.WriteString(r.Peer)
+}
+
 func (r *Signal) Lengths() []int {
 	return []int{
 		r.getLenAudit(),
 		r.getLenAccess(),
-		length("", r.Access),
+		length("", r.Access.Strings(r.Kind())),
 		length("set=", r.Set),
 		length("peer=", r.Peer),
 	}
@@ -135,6 +165,6 @@ func (r *Signal) Lengths() []int {
 func (r *Signal) setPaddings(max []int) {
 	r.Paddings = append(r.Qualifier.setPaddings(max[:2]), setPaddings(
 		max[2:], []string{"", "set=", "peer="},
-		[]any{r.Access, r.Set, r.Peer})...,
+		[]any{r.Access.Strings(r.Kind()), r.Set, r.Peer})...,
 	)
 }

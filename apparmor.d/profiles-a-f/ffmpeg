@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,7 +12,7 @@ profile ffmpeg @{exec_path} {
   include <abstractions/base>
   include <abstractions/audio-client>
   include <abstractions/consoles>
-  include <abstractions/dri-common>
+  include <abstractions/graphics>
   include <abstractions/nameservice-strict>
   include <abstractions/ssl_certs>
   include <abstractions/user-download-strict>
@@ -21,6 +21,7 @@ profile ffmpeg @{exec_path} {
   network inet6 dgram,
   network inet stream,
   network inet6 stream,
+  network netlink raw,
 
   @{exec_path}  mr,
 
@@ -28,15 +29,13 @@ profile ffmpeg @{exec_path} {
   /var/lib/dbus/machine-id r,
 
   owner @{HOME}/.Xauthority r,
+  owner @{HOME}/.spotdl/** rw, # For spotdl
 
   owner @{user_music_dirs}/** rw,
   owner @{user_videos_dirs}/** rw,
 
-  owner @{tmp}/*.{png,jpg} rw,  # To generate thumbnails in some apps
+  owner @{tmp}/*.@{image_ext} rw,  # To generate thumbnails in some apps
   owner @{tmp}/vidcutter/** rw, # TMP files for apps using ffmpeg
-
-  @{sys}/devices/system/node/ r,
-  @{sys}/devices/system/node/node@{int}/meminfo r,
 
   include if exists <local/ffmpeg>
 }

@@ -2,15 +2,17 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/mkinitcpio
 profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/cgroup-limits>
   include <abstractions/consoles>
-  include <abstractions/fonts>
+  include <abstractions/fonts-strict>
+  include <abstractions/fontconfig-cache-write>
   include <abstractions/nameservice-strict>
 
   capability dac_read_search,
@@ -28,11 +30,9 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
   @{bin}/bsdtar              rix,
   @{bin}/fc-match            rix,
   @{bin}/findmnt             rPx,
-  @{bin}/fsck                rix,
   @{bin}/getent              rix,
   @{bin}/gzip                rix,
   @{bin}/hexdump             rix,
-  @{bin}/ldconfig            rix,
   @{bin}/ldd                 rix,
   @{bin}/loadkeys            rix,
   @{bin}/objcopy             rix,
@@ -41,23 +41,25 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
   @{bin}/xz                  rix,
   @{bin}/zcat                rix,
   @{bin}/zstd                rix,
+  @{bin}/zstdgrep            rix,
+  @{sbin}/fsck               rix,
+  @{sbin}/ldconfig           rix,
 
-  @{bin}/{depmod,insmod}     rPx,
-  @{bin}/{kmod,lsmod}        rPx,
-  @{bin}/{modinfo,rmmod}     rPx,
-  @{bin}/modprobe            rPx,
+  @{bin}/kmod                rPx,
   @{bin}/plymouth            rPx,
-  @{bin}/plymouth-set-default-theme rPx,
+  @{sbin}/plymouth-set-default-theme rPx,
   @{bin}/sbctl               rPx,
   @{bin}/sync                rPx,
 
   @{lib}/initcpio/busybox    rix,
   @{lib}/initcpio/post/**    rix,
   @{lib}/ld-*.so*            rix,
+  @{lib}/plymouth/plymouth-font-file rix,
 
+  /etc/cmdline.d/{,**} r,
+  /etc/crypttab r,
   /etc/fstab r,
   /etc/initcpio/{,**} r,
-  /etc/locale.conf r,
   /etc/lvm/lvm.conf r,
   /etc/mkinitcpio.conf r,
   /etc/mkinitcpio.conf.d/{,**} r,
@@ -66,8 +68,12 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
   /etc/os-release r,
   /etc/plymouth/plymouthd.conf r,
   /etc/vconsole.conf r,
+  /etc/udev/hwdb.bin r,
 
   /usr/share/kbd/{,**} r,
+  /usr/share/xkeyboard-config-2/{,**} r,
+  /usr/share/pixmaps/archlinux-logo.png r,
+  /usr/share/X11/locale/ r,
   /usr/share/plymouth/*.png r,
   /usr/share/plymouth/plymouthd.defaults r,
   /usr/share/plymouth/themes/{,**} r,
@@ -78,16 +84,18 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
   @{bin}/* mr,
   @{bin}/*/ r,
   @{lib}/ r,
+  @{lib}/modules/*/kernel/drivers/{,*,*/,**.ko.xz,**.ko.zst} r,
   @{lib}/plymouth/plymouthd-* mr,
   @{lib}/systemd/{,**} mr,
   @{lib}/udev/* mr,
 
   # Manage /boot
   / r,
-  /boot/ r,
-  /{boot,efi}/EFI/{,**} rw,
-  /boot/initramfs-*.img* rw,
-  /boot/vmlinuz-* r,
+  @{efi}/ r,
+  @{efi}/@{hex32}/{,**} rw,
+  @{efi}/EFI/{,**} rw,
+  @{efi}/initramfs-*.img* rw,
+  @{efi}/vmlinuz-* r,
 
   /usr/share/systemd/bootctl/** r,
 
@@ -95,8 +103,11 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
 
         /tmp/mkinitcpio.@{rand6} rw,
         /tmp/mkinitcpio.@{rand6}.tmp rw,
+        /tmp/limine-mkinitcpio.@{rand6}/initramfs rw,
+        /tmp/limine-mkinitcpio.@{rand6}/initramfs.tmp rw,
   owner @{tmp}/mkinitcpio.@{rand6} rw,
   owner @{tmp}/mkinitcpio.@{rand6}/{,**} rwl,
+  owner @{tmp}/staging_initramfs.img w,
 
   owner @{run}/initcpio-tmp/mkinitcpio.@{rand6}/{,**} rwl,
   owner @{run}/initramfs/{,**} rw,
@@ -108,10 +119,8 @@ profile mkinitcpio @{exec_path} flags=(attach_disconnected) {
 
   owner @{PROC}/@{pid}/mountinfo r,
 
-  /dev/tty@{int}* rw,
-
   # Inherit silencer
-  deny @{HOME}/** r,
+  deny @{HOME}/{,**} r,
   deny network inet stream,
   deny network inet6 stream,
 

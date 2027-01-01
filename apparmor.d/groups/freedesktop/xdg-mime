@@ -3,63 +3,42 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/xdg-mime
 profile xdg-mime @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
-  include <abstractions/freedesktop.org>
+  include <abstractions/common/xdg>
+  include <abstractions/mime>
 
   @{exec_path} r,
 
-  @{sh_path}       rix,
-  @{bin}/{,e}grep   ix,
-  @{bin}/{m,g,}awk  ix,
-  @{bin}/basename   ix,
-  @{bin}/cat        ix,
-  @{bin}/cut        ix,
-  @{bin}/file       ix,
-  @{bin}/head       ix,
-  @{bin}/mkdir      ix,
-  @{bin}/mv         ix,
-  @{bin}/readlink   ix,
-  @{bin}/realpath   ix,
-  @{bin}/rm         ix,
-  @{bin}/sed        ix,
-  @{bin}/touch      ix,
-  @{bin}/tr         ix,
-  @{bin}/umask      ix,
-  @{bin}/uname      ix,
-
-  # To query DE information
-  @{bin}/gio                  ix,
-  @{bin}/gnomevfs-info        ix,
-  @{bin}/gvfs-info            ix,
-  @{bin}/kde{,4}-config       ix,
-  @{bin}/kfile                ix,
-  @{bin}/kmimetypefinder{,5}  ix,
-  @{bin}/ktraderclient{,5}    ix,
-  @{bin}/qtpaths              ix,
-  @{bin}/qtxdg-mat            ix,
-
   @{bin}/dbus-send            Cx -> bus,
-  @{bin}/kbuildsycoca{,5}     Px,
+  @{bin}/id                   Px,
   @{bin}/mimetype             Px,
+  @{bin}/update-mime-database Px,
   @{bin}/vendor_perl/mimetype Px,
   @{bin}/xprop                Px,
 
+  /usr/share/file/misc/magic.mgc r,
+  /usr/share/qt6/translations/{,**} r,
+
   owner @{user_config_dirs}/mimeapps.list{,.new} rw,
+
+  owner @{user_share_dirs}/mime.cache r,
+  owner @{user_share_dirs}/types r,
 
   owner @{tmp}/wl-copy-buffer-@{rand6}/stdin r,
 
-  @{PROC}/version r,
+  # file_inherit
+  deny /opt/*/** r,
+  deny owner @{user_config_dirs}/*/** rw,
+  deny owner @{tmp}/.org.chromium.Chromium.@{rand6} rw,
+  deny owner /dev/shm/.org.chromium.Chromium.@{rand6} rw,
 
-  /dev/tty rw,
-
-  profile bus flags=(complain) {
+  profile bus flags=(attach_disconnected) {
     include <abstractions/base>
     include <abstractions/app/bus>
     include <abstractions/bus-session>

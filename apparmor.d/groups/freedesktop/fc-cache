@@ -3,7 +3,7 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,7 +13,7 @@ include <tunables/global>
 profile fc-cache @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
-  include <abstractions/fonts>
+  include <abstractions/fonts-strict>
 
   capability dac_read_search,
 
@@ -23,6 +23,8 @@ profile fc-cache @{exec_path} {
   /var/cache/fontconfig/*.cache-@{int} rwk,
   /var/cache/fontconfig/*.cache-@{int}.LCK rwl,
   /var/cache/fontconfig/CACHEDIR.TAG.LCK rwl,
+
+  @{log}/fontconfig.log w,
 
   /var/tmp/mkinitramfs_*/{**,} rwl,
 

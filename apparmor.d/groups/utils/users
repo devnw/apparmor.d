@@ -2,7 +2,7 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,9 +12,11 @@ profile users @{exec_path} {
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
+  capability kill,
+
   @{exec_path} mr,
 
-  /var/log/wtmp rk,
+  @{log}/wtmp rk,
 
   @{run}/utmp rk,
 

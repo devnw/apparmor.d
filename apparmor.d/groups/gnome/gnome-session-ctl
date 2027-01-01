@@ -2,12 +2,12 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gnome-session-ctl
-profile gnome-session-ctl @{exec_path} {
+profile gnome-session-ctl @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-session>
 
@@ -23,7 +23,7 @@ profile gnome-session-ctl @{exec_path} {
   dbus send bus=session path=/org/gnome/SessionManager
        interface=org.gnome.SessionManager
        member=Initialized
-       peer=(name=org.gnome.SessionManager, label=gnome-session-binary),
+       peer=(name=org.gnome.SessionManager, label="@{p_gnome_session}"),
 
   @{exec_path} mr,
 

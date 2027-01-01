@@ -2,27 +2,33 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{lib_dirs} = @{lib}/ /snap/{snapd,core}/@{int}@{lib}
+@{lib_dirs} = @{lib}/ /snap/{snapd,core}/{,x}@{int}@{lib}
 
 @{exec_path} = @{lib_dirs}/snapd/snapd-apparmor
 profile snapd-apparmor @{exec_path} {
   include <abstractions/base>
 
+  capability dac_read_search,
+
   @{exec_path} mrix,
 
   @{bin}/systemd-detect-virt         rPx,
-  @{bin}/apparmor_parser             rPx,
+  @{sbin}/apparmor_parser            rPx,
 
   @{lib_dirs}/** mr,
   @{lib_dirs}/snapd/apparmor_parser  rPx -> apparmor_parser,
-  @{lib_dirs}/snapd/info r,
 
   /var/lib/snapd/apparmor/profiles/ r,
 
+  @{sys}/fs/cgroup/system.slice/snapd.apparmor.service/cpu.max r,
+  @{sys}/fs/cgroup/system.slice/snapd.service/cpu.max r,
+
+  @{PROC}/@{pids}/cgroup r,
+  @{PROC}/@{pids}/mountinfo r,
   @{PROC}/cmdline r,
 
   include if exists <local/snapd-apparmor>

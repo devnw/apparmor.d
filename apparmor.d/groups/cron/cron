@@ -3,11 +3,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/cron
+@{exec_path} = @{sbin}/cron
 profile cron @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/app-launcher-root>
@@ -25,28 +25,19 @@ profile cron @{exec_path} flags=(attach_disconnected) {
 
   network netlink raw,
 
-  ptrace (read) peer=unconfined,
-
-  unix bind type=stream addr=@@{udbus}/bus/cron/system,
-
   @{exec_path} mr,
 
-  @{sh_path}         rix,
-  @{bin}/nice        rix,
-  @{bin}/ionice      rix,
-  @{bin}/exim4       rPx,
-  @{bin}/run-parts   rCx -> run-parts, # could even be rix, as long as we are not
-                                       # using the  run-parts profile we are good
-
-  @{lib}/@{multiarch}/e2fsprogs/e2scrub_all_cron rPUx,
-  @{lib}/sysstat/debian-sa1       rPUx,
-  /usr/share/rsync/scripts/rrsync      rPUx,
+  @{sh_path}                 rix,
+  @{sbin}/exim4              rPx,
+  @{bin}/ionice              rix,
+  @{bin}/nice                rix,
+  @{bin}/run-parts           rCx -> run-parts,
+  @{lib}/sysstat/debian-sa1  rPx,
+  @{sbin}/sendmail           rPUx,
 
   /etc/cron.d/{,*} r,
   /etc/crontab r,
   /etc/default/locale r,
-  @{etc_ro}/environment r,
-  @{etc_ro}/security/limits.d/{,**} r,
 
   /var/spool/cron/crontabs/{,*} r,
   /var/spool/cron/tabs/{,*} r,
@@ -56,6 +47,8 @@ profile cron @{exec_path} flags=(attach_disconnected) {
   owner @{run}/crond.pid rwk,
   owner @{run}/crond.reboot rw,
 
+  @{run}/faillock/ rw,
+  @{run}/faillock/@{user} rwk,
   @{run}/systemd/sessions/*.ref rw,
 
   owner @{tmp}/#@{int} rw,
@@ -69,6 +62,7 @@ profile cron @{exec_path} flags=(attach_disconnected) {
 
   profile run-parts {
     include <abstractions/base>
+    include <abstractions/app-launcher-root>
 
     @{bin}/run-parts mr,
 

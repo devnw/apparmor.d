@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,7 +11,7 @@ include <tunables/global>
 profile accounts-daemon @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/nameservice-strict>
   include <abstractions/wutmp>
 
@@ -24,16 +24,17 @@ profile accounts-daemon @{exec_path} flags=(attach_disconnected) {
   ptrace read peer=unconfined,
 
   #aa:dbus own bus=system name=org.freedesktop.Accounts
+  #aa:dbus talk bus=system name=org.freedesktop.home1 label=systemd-homed
 
   @{exec_path} mr,
 
-  @{bin}/adduser     rPx,
+  @{sbin}/adduser    rPx,
   @{bin}/cat         rix,
   @{bin}/chage       rPx,
   @{bin}/passwd      rPx,
-  @{bin}/chpasswd    rPx,
-  @{bin}/userdel     rPx,
-  @{bin}/usermod     rPx,
+  @{sbin}/chpasswd   rPx,
+  @{sbin}/userdel    rPx,
+  @{sbin}/usermod    rPx,
   @{bin}/locale     rPUx,
 
   /usr/share/language-tools/language-validate   rPx,
@@ -43,6 +44,7 @@ profile accounts-daemon @{exec_path} flags=(attach_disconnected) {
   /usr/share/accountsservice/{,**} r,
   /usr/share/dbus-1/interfaces/*.xml r,
 
+  @{etc_rw}/tcb/{,**} r,
   /etc/default/locale r,
   /etc/gdm{3,}/ r,
   /etc/gdm{3,}/custom.conf{,.@{rand6}} rw,
@@ -53,7 +55,7 @@ profile accounts-daemon @{exec_path} flags=(attach_disconnected) {
   /etc/shells r,
   /etc/sysconfig/displaymanager r,
 
-  /var/log/wtmp r,
+  @{log}/wtmp r,
 
   owner /var/lib/AccountsService/ r,
   owner /var/lib/AccountsService/** rw,
@@ -62,6 +64,8 @@ profile accounts-daemon @{exec_path} flags=(attach_disconnected) {
   owner @{HOME}/.pam_environment r,
 
   owner @{tmp}/gnome-control-center-user-icon-@{rand6} rw,
+
+  @{att}@{run}/systemd/userdb/io.systemd.Machine rw,
 
         @{PROC}/@{pid}/cmdline r,
         @{PROC}/@{pid}/loginuid r,

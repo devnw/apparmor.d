@@ -2,15 +2,16 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/spice-vdagentd
+@{exec_path} = @{sbin}/spice-vdagentd
 profile spice-vdagentd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1.Session>
+  include <abstractions/bus/system/org.freedesktop.login1>
+  include <abstractions/uinput>
 
   capability sys_nice,
 
@@ -24,7 +25,6 @@ profile spice-vdagentd @{exec_path} flags=(attach_disconnected) {
 
   @{PROC}/@{pids}/cgroup r,
 
-  /dev/uinput rw,
   /dev/vport@{int}p@{int} rw,
 
   include if exists <local/spice-vdagentd>

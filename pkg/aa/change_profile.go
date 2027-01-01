@@ -7,6 +7,7 @@ package aa
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 const CHANGEPROFILE Kind = "change_profile"
@@ -54,7 +55,7 @@ func newChangeProfile(q Qualifier, rule rule) (Rule, error) {
 		ExecMode:    mode,
 		Exec:        exec,
 		ProfileName: target,
-	}, nil
+	}, rule.ValidateMapKeys([]string{})
 }
 
 func newChangeProfileFromLog(log map[string]string) Rule {
@@ -65,6 +66,15 @@ func newChangeProfileFromLog(log map[string]string) Rule {
 		Exec:        log["exec"],
 		ProfileName: log["target"],
 	}
+}
+
+func (r *ChangeProfile) mergeKey(b *strings.Builder) {
+	writeQualifierKey(b, r.Qualifier)
+	b.WriteString(r.ExecMode)
+	b.WriteByte(0)
+	b.WriteString(r.Exec)
+	b.WriteByte(0)
+	b.WriteString(r.ProfileName)
 }
 
 func (r *ChangeProfile) Kind() Kind {
@@ -82,6 +92,9 @@ func (r *ChangeProfile) String() string {
 func (r *ChangeProfile) Validate() error {
 	if err := validateValues(r.Kind(), "mode", []string{r.ExecMode}); err != nil {
 		return fmt.Errorf("%s: %w", r, err)
+	}
+	if r.ExecMode != "" && r.Exec == "" {
+		return fmt.Errorf("change_profile: '%s' requires an exec condition", r.ExecMode)
 	}
 	return nil
 }

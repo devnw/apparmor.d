@@ -1,0 +1,30 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/gsr-global-hotkeys
+profile gsr-global-hotkeys @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/input>
+  include <abstractions/uinput>
+
+  capability setuid,
+
+  network netlink dgram,
+
+  @{exec_path} r,
+
+  @{PROC}/bus/input/devices r,
+
+  @{sys}/devices/@{pci}/usb@{int}/**/input/input@{int}/input@{int}::{numlock,capslock,scrolllock}/brightness r,
+
+  deny /dev/dri/card@{int} r, #file_inherit
+
+  include if exists <local/gsr-global-hotkeys>
+}
+
+# vim:syntax=apparmor

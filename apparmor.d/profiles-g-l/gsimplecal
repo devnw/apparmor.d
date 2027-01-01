@@ -3,15 +3,15 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/gsimplecal
 profile gsimplecal @{exec_path} {
   include <abstractions/base>
-  include <abstractions/gtk>
-  include <abstractions/fonts>
+  include <abstractions/gtk-strict>
+  include <abstractions/fonts-strict>
   include <abstractions/fontconfig-cache-read>
 
   @{exec_path} mr,

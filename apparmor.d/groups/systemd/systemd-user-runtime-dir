@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,7 +10,7 @@ include <tunables/global>
 profile systemd-user-runtime-dir @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.login1>
   include <abstractions/nameservice-strict>
   include <abstractions/common/systemd>
 
@@ -25,12 +25,20 @@ profile systemd-user-runtime-dir @{exec_path} flags=(attach_disconnected) {
   mount fstype=tmpfs options=(rw,nosuid,nodev) -> @{run}/user/@{uid}/,
   umount @{run}/user/@{uid}/,
 
+  ptrace read peer=@{p_systemd},
+
   unix (bind) type=stream addr=@@{udbus}/bus/systemd-user-ru/system,
 
   @{exec_path} mr,
 
   /etc/machine-id r,
+  /var/lib/dbus/machine-id r,
 
+  /dev/shm/ r,
+  /tmp/ r,
+  /var/tmp/ r,
+
+  #aa:lint ignore=too-wide
   @{run}/user/@{uid}/{,**} rw,
 
   include if exists <local/systemd-user-runtime-dir>

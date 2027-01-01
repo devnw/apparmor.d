@@ -3,11 +3,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/sgdisk
+@{exec_path} = @{sbin}/sgdisk
 profile sgdisk @{exec_path} {
   include <abstractions/base>
   include <abstractions/disks-write>
@@ -22,6 +22,9 @@ profile sgdisk @{exec_path} {
 
   # For disk images
   owner @{user_img_dirs}/{,**} rwk,
+
+  #aa:only test
+  /tmp/@{rand10}/{,**} rw,
 
   include if exists <local/sgdisk>
 }

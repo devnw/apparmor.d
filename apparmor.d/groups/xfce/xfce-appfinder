@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,10 +13,6 @@ profile xfce-appfinder @{exec_path} {
   include <abstractions/xfce>
 
   @{exec_path} mr,
-
-  /usr/share/desktop-directories/{,**} r,
-
-  /etc/xdg/menus/{,**} r,
 
   owner @{user_cache_dirs}/xfce4/appfinder/{,**} rw,
 

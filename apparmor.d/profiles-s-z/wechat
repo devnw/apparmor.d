@@ -2,11 +2,12 @@
 # Copyright (C) 2025 EricLin
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{name} = wechat
+@{domain} = org.chromium.Chromium
 @{lib_dirs} = /opt/wechat/
 @{config_dirs} = @{user_config_dirs}/@{name}
 @{cache_dirs} = @{user_cache_dirs}/@{name}
@@ -14,10 +15,9 @@ include <tunables/global>
 @{exec_path} = @{lib_dirs}/wechat
 profile wechat @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
   include <abstractions/audio-client>
   include <abstractions/common/electron>
-  include <abstractions/fontconfig-cache-read>
+  include <abstractions/consoles>
 
   network netlink raw,
   network netlink dgram,
@@ -28,14 +28,12 @@ profile wechat @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  @{sh_path}  rix,
-  @{lib_dirs}/crashpad_handler ix,
-  @{bin}/mkdir ix,
-  @{bin}/gawk  rix,
-  @{bin}/lsblk rPx,
-  @{bin}/ip rix,
-  @{bin}/xdg-user-dir rix,
-  @{open_path} rpx -> child-open-strict,
+  @{sh_path}                                    rix,
+  @{bin}/ip                                     rix, #aa:lint ignore=sbin
+  @{sbin}/ip                                    rix,
+  @{bin}/lsblk                                   Px,
+  @{bin}/xdg-user-dir                           rix,
+  @{open_path}                                   Px -> child-open-strict,
 
   owner @{HOME}/.xwechat/{,**} rwk,
   owner @{user_documents_dirs}/xwechat_files/{,**} rwk,

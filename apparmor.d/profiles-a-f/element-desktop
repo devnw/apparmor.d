@@ -2,11 +2,12 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{name} = {E,e}lement
+@{domain} = org.chromium.Chromium
 @{lib_dirs} = @{lib}/@{name}
 @{config_dirs} = @{user_config_dirs}/@{name}
 @{cache_dirs} = @{user_cache_dirs}/@{name}
@@ -15,11 +16,10 @@ include <tunables/global>
 profile element-desktop @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.ScreenSaver>
-  include <abstractions/bus/org.kde.StatusNotifierWatcher>
+  include <abstractions/bus/session/com.canonical.Unity.LauncherEntry>
   include <abstractions/common/electron>
   include <abstractions/p11-kit>
+  include <abstractions/screensaver>
   include <abstractions/video>
 
   network inet dgram,
@@ -30,17 +30,11 @@ profile element-desktop @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  @{sh_path} r,
   @{open_path}         rPx -> child-open-strict,
-
-  #aa:stack X xdg-settings
-  @{bin}/xdg-settings  rPx -> element-desktop//&xdg-settings,
 
   /usr/share/webapps/element/{,**} r,
 
   /etc/webapps/element/{,**} r,
-
-  /dev/tty rw,
 
   deny / r,
   deny @{HOME}/ r,

@@ -2,11 +2,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/resolvconf
+@{exec_path} = @{sbin}/resolvconf
 profile resolvconf @{exec_path} {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
@@ -25,8 +25,9 @@ profile resolvconf @{exec_path} {
   @{bin}/sed         rix,
   @{bin}/systemctl   rCx -> systemctl,
   @{lib}/resolvconf/list-records rix,
+  @{lib}/resolvconf/normalize-resolvconf rPUx,
 
-  /usr/lib/resolvconf/{,**} r,
+  @{lib}/resolvconf/{,**} r,
 
   @{etc_rw}/resolv.conf.bak rw,
   @{etc_rw}/resolv.conf rw,

@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,7 +13,7 @@ profile console-setup @{exec_path} {
   @{exec_path} mr,
 
   @{sh_path} r,
-  @{bin}/uname rPx,
+  @{bin}/uname rix,
   @{bin}/mkdir rix,
 
   @{run}/console-setup/ rw,

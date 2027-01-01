@@ -2,29 +2,40 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/virtnodedevd
 profile virtnodedevd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus-session>
+  include <abstractions/bus-system>
+  include <abstractions/bus/session/org.gtk.vfs.MountTracker>
   include <abstractions/devices-usb>
   include <abstractions/disks-read>
-  include <abstractions/freedesktop.org>
   include <abstractions/nameservice-strict>
+  include <abstractions/sys/dmi-full>
+  include <abstractions/sys/input>
+  include <abstractions/udev/input>
 
   capability net_admin,
   capability sys_admin,
 
   network netlink raw,
 
-  ptrace (read) peer=virtqemud,
-  ptrace (read) peer=unconfined,
+  ptrace read peer=virtqemud,
+  ptrace read peer=unconfined,
+
+  dbus receive bus=system path=/org/freedesktop/login1
+       interface=org.freedesktop.login1.Manager
+       member=PrepareForShutdown
+       peer=(name=@{busname}, label=systemd-logind),
 
   @{exec_path} mr,
 
-  @{bin}/mdevctl rPx,
+  @{sbin}/mdevctl rPx,
+  @{bin}/mdevctl rPx,  #aa:lint ignore=sbin
 
   /usr/share/hwdata/*.ids r,
   /usr/share/pci.ids r,
@@ -32,7 +43,9 @@ profile virtnodedevd @{exec_path} flags=(attach_disconnected) {
   /etc/libvirt/*.conf r,
   /etc/mdevctl.d/{,**} r,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  / r,
+
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   owner @{run}/libvirt/common/system.token rwk,
   owner @{run}/libvirt/nodedev/ rw,
@@ -44,22 +57,20 @@ profile virtnodedevd @{exec_path} flags=(attach_disconnected) {
 
   @{run}/utmp rk,
 
-  @{run}/udev/data/+backlight:* r,
-  @{run}/udev/data/+bluetooth:* r,
+  @{run}/udev/data/+backlight:* r,        # For display backlights on laptops, monitors, and other screens.
+  @{run}/udev/data/+bluetooth:* r,        # For bluetooth adapters, controllers, and active connections.
   @{run}/udev/data/+dmi:* r,              # for motherboard info
   @{run}/udev/data/+drm:card@{int}-* r,   # for screen outputs
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
-  @{run}/udev/data/+leds:* r,
+  @{run}/udev/data/+leds:* r,             # Identifies all LEDs (keyboard, mouse, etc.)
   @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
-  @{run}/udev/data/+platform:* r,
-  @{run}/udev/data/+power_supply:* r,
-  @{run}/udev/data/+rfkill:* r,
+  @{run}/udev/data/+platform:* r,         # Identifies onboard devices (laptop/board model, power controllers, thermal sensors)
+  @{run}/udev/data/+power_supply:* r,     # For power supply devices (batteries, AC adapters, USB chargers)
+  @{run}/udev/data/+rfkill:* r,           # Kill switch for wireless devices (Wi-Fi, Bluetooth, NFC) to save power
   @{run}/udev/data/+sound:card@{int} r,   # For sound card
-  @{run}/udev/data/+thunderbolt:* r,
+  @{run}/udev/data/+thunderbolt:* r,      # For Thunderbolt devices, such as docks, external GPUs, and storage devices.
 
   @{run}/udev/data/c1:@{int} r,           # For RAM disk
   @{run}/udev/data/c10:@{int} r,          # For non-serial mice, misc features
-  @{run}/udev/data/c13:@{int} r,          # For /dev/input/*
   @{run}/udev/data/c21:@{int} r,          # Generic SCSI access
   @{run}/udev/data/c29:@{int} r,          # For /dev/fb[0-9]*
   @{run}/udev/data/c81:@{int}  r,         # For video4linux
@@ -69,9 +80,9 @@ profile virtnodedevd @{exec_path} flags=(attach_disconnected) {
   @{run}/udev/data/c116:@{int} r,         # For ALSA
   @{run}/udev/data/c202:@{int} r,         # CPU model-specific registers
   @{run}/udev/data/c203:@{int} r,         # CPU CPUID information
-  @{run}/udev/data/c226:@{int} r,         # For /dev/dri/card[0-9]*
+  @{run}/udev/data/c226:@{int} r,         # For DRI card /dev/dri/card@{int}
   @{run}/udev/data/c@{dynamic}:@{int} r,  # For dynamic assignment range 234 to 254, 384 to 511
-  @{run}/udev/data/n@{int} r,
+  @{run}/udev/data/n@{int} r,             # For network interfaces
 
   @{sys}/**/ r,
   @{sys}/devices/@{pci}/net/{,**} r,
@@ -84,7 +95,6 @@ profile virtnodedevd @{exec_path} flags=(attach_disconnected) {
   @{sys}/devices/**/uevent r,
   @{sys}/devices/system/node/ r,
   @{sys}/devices/system/node/node@{int}/meminfo r,
-  @{sys}/devices/virtual/dmi/id/{product_name,product_serial,product_uuid,sys_vendor,board_vendor,bios_vendor,bios_date,bios_version,product_version} r,
   @{sys}/devices/virtual/net/{,**} r,
   @{sys}/kernel/iommu_groups/ r,
   @{sys}/kernel/iommu_groups/@{int}/devices/ r,

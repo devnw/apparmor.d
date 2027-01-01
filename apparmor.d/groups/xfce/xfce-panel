@@ -2,15 +2,13 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/xfce4-panel @{lib}/{,@{multiarch}/}xfce4/panel/wrapper-2.0
 profile xfce-panel @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-system>
   include <abstractions/bus-session>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/thumbnails-cache-read>
@@ -35,13 +33,11 @@ profile xfce-panel @{exec_path} {
 
   @{bin}/sudo rCx -> root,
 
-  /usr/share/desktop-directories/{,**} r,
   /usr/share/firefox{,-esr}/browser/chrome/icons/{,**} r,
   /usr/share/livecheck/** r,
   /usr/share/xfce4/{,**} r,
 
   /etc/fstab r,
-  /etc/machine-id r,
   /etc/timezone r,
   /etc/xdg/menus/{,**} r,
   /etc/xdg/{,xdg-xubuntu/}xfce4/{,**} r,

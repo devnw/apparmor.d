@@ -1,0 +1,32 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+# systemd service: `shadow.service`
+#
+# ```sh
+# /bin/sh -c '/usr/bin/pwck -qr || r=1; /usr/bin/grpck -r && exit $r'
+# ```
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+profile shadow.service flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/nameservice-strict>
+
+  @{sh_path}    rix,
+  @{sbin}/grpck rPx -> shadow.service//&grpck,
+  @{sbin}/pwck  rPx -> shadow.service//&pwck,
+
+  /etc/gshadow r,
+  /etc/login.defs r,
+  /etc/machine-id r,
+  /etc/shadow r,
+
+  include if exists <local/shadow.service>
+}
+
+# vim:syntax=apparmor

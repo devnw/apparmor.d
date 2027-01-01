@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,23 +15,24 @@ profile systemd-dissect @{exec_path} flags=(attach_disconnected) {
 
   capability dac_read_search,
   capability sys_admin,
+  capability sys_rawio,
   capability sys_resource,
 
   mount                                             -> /tmp/dissect-@{rand6}/,
   mount fstype=tmpfs options=(rw nodev)      rootfs -> @{run}/systemd/dissect-root/,
-  mount options=(ro nodev)               /dev/loop* -> @{run}/systemd/dissect-root/{,**/},
+  mount options=(ro nodev)             @{att}/dev/* -> @{run}/systemd/dissect-root/{,**/},
   mount options=(rw nodev)                          -> /mnt/*/,
-  mount options=(rw rshared rslave)                 -> /,
+  mount options=(rw rshared make-rslave)               /,
 
   umount @{run}/systemd/dissect-root/,
 
   signal send set=cont peer=child-pager,
 
-  ptrace read peer=unconfined,
+  ptrace read peer=@{p_systemd},
 
   @{exec_path} mr,
 
-  @{bin}/fsck  rPx,
+  @{sbin}/fsck  rPx,
   @{pager_path} rPx -> child-pager,
 
   # Location of file system OS images
@@ -40,20 +41,26 @@ profile systemd-dissect @{exec_path} flags=(attach_disconnected) {
   @{user_projects_dirs}/{,**} r,
   @{user_vm_dirs}/{,**} r,
 
+  /etc/verity.d/{,**} r,
+
   owner @{tmp}/dissect-@{rand6}/{,**} rw,
 
   @{run}/systemd/dissect-root/ rw,
   @{run}/systemd/dissect-root/** rwlk,
 
+  @{sys}/devices/virtual/bdi/**/read_ahead_kb r,
   @{sys}/devices/virtual/block/loop@{int}/{,**} r,
   @{sys}/kernel/uevent_seqnum r,
 
   @{PROC}/@{pid}/cgroup r,
   @{PROC}/@{pid}/mountinfo r,
+  @{PROC}/devices r,
+
+        /dev/loop* rwk,
+  @{att}/dev/loop* wk,
 
   /dev/btrfs-control rw,
   /dev/loop-control rwk,
-  /dev/loop* rwk,
   /dev/mapper/control w,
 
   include if exists <local/systemd-dissect>

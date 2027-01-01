@@ -2,38 +2,63 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{path} = /org/gnome/DejaDup
 
 @{exec_path} = @{lib}/deja-dup/deja-dup-monitor
 profile deja-dup-monitor @{exec_path} {
   include <abstractions/base>
   include <abstractions/bus-session>
   include <abstractions/bus-system>
-  include <abstractions/bus/net.hadess.PowerProfiles>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gtk.Private.RemoteVolumeMonitor>
-  include <abstractions/bus/org.gtk.vfs.Daemon>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/session/org.freedesktop.portal.Desktop>
+  include <abstractions/bus/session/org.gtk.Private.RemoteVolumeMonitor>
+  include <abstractions/bus/session/org.gtk.vfs.Daemon>
+  include <abstractions/bus/session/org.gtk.vfs.MountTracker>
   include <abstractions/dconf-write>
+  include <abstractions/gschemas>
+  include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/notifications>
+  include <abstractions/power-profiles>
+  include <abstractions/upower-observe>
 
   network netlink raw,
 
   #aa:dbus own bus=session name=org.gnome.DejaDup.Monitor
-  #aa:dbus talk bus=session name=org.gnome.DejaDup interface+=org.gtk.Actions label=deja-dup
+  #aa:dbus talk bus=session name=org.gnome.DejaDup label=deja-dup
 
-  dbus send bus=system path=/org/freedesktop/NetworkManager
-       interface=org.freedesktop.DBus.Properties
-       member=GetAll
-       peer=(name=:*, label=NetworkManager),
+  dbus send bus=session path=/org/gnome/DejaDup
+       interface=org.gtk.Actions
+       member=Activate
+       peer=(name=org.gnome.DejaDup, label=deja-dup),
+
+  dbus receive bus=session path=/org/gnome/DejaDup
+       interface=org.gtk.Actions
+       member=Changed
+       peer=(name=@{busname}, label=deja-dup),
+
+  dbus receive bus=session
+       interface=org.freedesktop.DBus.Introspectable
+       member=Introspect
+       peer=(name=@{busname}, label="{gnome-shell,gnome-extension}"),
 
   @{exec_path} mr,
 
-  /usr/share/glib-2.0/schemas/gschemas.compiled r,
+  @{bin}/chrt       rix,
+  @{bin}/ionice     rix,
+  @{bin}/deja-dup    Px,
+
+  /usr/share/gvfs/remote-volume-monitors/{,**} r,
 
   /var/tmp/ r,
   /tmp/ r,
+
+  @{run}/mount/utab r,
+
+  owner @{PROC}/@{pid}/mountinfo r,
 
   include if exists <local/deja-dup-monitor>
 }

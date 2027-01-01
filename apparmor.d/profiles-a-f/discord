@@ -3,23 +3,23 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{name} = discord
-@{lib_dirs} = /usr/share/@{name} /opt/@{name}
+@{domain} = org.chromium.Chromium
+@{lib_dirs} = @{user_config_dirs}/@{name}/app-@{version}/
 @{config_dirs} = @{user_config_dirs}/@{name} @{user_config_dirs}/discordptb
 @{cache_dirs} = @{user_cache_dirs}/@{name}
 
 @{exec_path} = @{bin}/discord{,-ptb} @{lib_dirs}/Discord{,PTB}
-profile discord @{exec_path} {
+profile discord @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.ScreenSaver>
-  include <abstractions/bus/org.kde.StatusNotifierWatcher>
+  include <abstractions/camera>
   include <abstractions/common/electron>
+  include <abstractions/screensaver>
   include <abstractions/thumbnails-cache-read>
   include <abstractions/user-download-strict>
 
@@ -31,28 +31,36 @@ profile discord @{exec_path} {
 
   @{exec_path} mrix,
   @{sh_path}    rix,
-  @{bin}/lsb_release rPx -> lsb_release,
 
   @{lib_dirs}/chrome-sandbox rix,
-  @{lib_dirs}/chrome_crashpad_handler rix,
+  @{lib_dirs}/modules/discord_voice-@{int}/discord_voice/gpu_encoder_helper rix,
 
+  @{bin}/lsb_release   rPx,
   @{open_path}         rPx -> child-open-strict,
 
+  /etc/ r,
   /etc/lsb-release r,
+  /etc/os-release r,
 
   owner @{user_videos_dirs}/{,**} rwl,
   owner @{user_pictures_dirs}/{,**} rwl,
 
-  owner @{config_dirs}/@{version}/modules/** m,
+  owner @{config_dirs}/{,app-}@{version}/modules/** m,
+  owner @{lib_dirs}/updater.node m,
+  owner @{user_config_dirs}/autostart/discord.desktop rw,
+  owner @{user_config_dirs}/discord/discord_asset_cache/openh264/libopenh264-*-linux64.*.so m,
 
+  owner @{tmp}/.tmp@{rand6}/ rw,
   owner "@{tmp}/Discord Crashes/" rw,
-  owner @{tmp}/.org.chromium.Chromium.@{rand6}/** rw,
   owner @{tmp}/discord.sock rw,
   owner @{tmp}/net-export/ rw,
 
   owner @{run}/user/@{uid}/discord-ipc-@{int} rw,
 
-  owner @{PROC}/@{pid}/task/@{tid}/comm r,
+  owner @{PROC}/@{pid}/mem r,
+        @{PROC}/uptime r,
+
+  deny ptrace read,
 
   include if exists <local/discord>
 }

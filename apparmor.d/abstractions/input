@@ -1,0 +1,16 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2021 Canonical Ltd
+# Copyright (C) 2022-2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+# Allow reading and writing to raw input devices
+
+  abi <abi/5.0>,
+
+  include <abstractions/dev/write/input>
+  include <abstractions/sys/input>
+  include <abstractions/udev/input>
+
+  include if exists <abstractions/input.d>
+
+# vim:syntax=apparmor

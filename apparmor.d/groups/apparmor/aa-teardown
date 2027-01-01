@@ -2,11 +2,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/aa-teardown
+@{exec_path} = @{sbin}/aa-teardown
 profile aa-teardown @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -19,8 +19,6 @@ profile aa-teardown @{exec_path} {
   @{lib}/apparmor/apparmor.systemd rPx,
 
   /usr/share/terminfo/** r,
-
-  /dev/tty rw,
 
   include if exists <local/aa-teardown>
 }

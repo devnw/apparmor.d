@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -26,13 +26,10 @@ profile volumeicon @{exec_path} {
 
   /usr/share/volumeicon/** r,
 
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
-
   owner @{user_config_dirs}/volumeicon/ rw,
   owner @{user_config_dirs}/volumeicon/volumeicon* rw,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/volumeicon>
 }

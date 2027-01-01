@@ -3,14 +3,13 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/who
-profile who @{exec_path} {
+profile who @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
   include <abstractions/wutmp>
 
@@ -18,8 +17,22 @@ profile who @{exec_path} {
 
   @{exec_path} mr,
 
+  @{run}/systemd/sessions/* r,
+
+  # Rotated logs from wutmp
+  @{log}/wtmp.@{int} r,
+  @{log}/btmp.@{int} r,
+
+  # Deny the writes allowed by abstractions/wutmp
+  audit deny /var/** w,
+  audit deny @{run}/utmp w,
+
+  # file_inherit
+  deny owner @{user_share_dirs}/gnome-shell/session.gvdb rw,
   deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,
   deny owner @{user_share_dirs}/zed/**/data.mdb rw,
+  deny /dev/pts/@{u16} rw,
+  deny /dev/tty/@{u8} rw,
 
   include if exists <local/who>
 }

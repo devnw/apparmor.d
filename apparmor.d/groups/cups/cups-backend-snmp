@@ -2,13 +2,14 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/cups/backend/snmp
 profile cups-backend-snmp @{exec_path} {
   include <abstractions/base>
+  include <abstractions/cups-backend>
   include <abstractions/nameservice-strict>
 
   network inet dgram,
@@ -18,7 +19,6 @@ profile cups-backend-snmp @{exec_path} {
   @{exec_path} mr,
 
   /etc/cups/snmp.conf r,
-  /etc/papersize r,
 
   include if exists <local/cups-backend-snmp>
 }

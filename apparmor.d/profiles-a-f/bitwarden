@@ -1,0 +1,50 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{name} = Bitwarden
+@{domain} = org.chromium.Chromium
+@{lib_dirs} = @{lib}/bitwarden
+@{config_dirs} = @{user_config_dirs}/@{name}
+@{cache_dirs} = @{user_cache_dirs}/@{name} @{user_cache_dirs}/com.bitwarden.desktop
+
+@{exec_path} = @{bin}/bitwarden-desktop
+profile bitwarden @{exec_path} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/common/electron>
+  include <abstractions/devices-u2f>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/https>
+  include <abstractions/user-download-strict>
+
+  capability dac_override,
+  capability sys_resource,
+
+  @{exec_path} mrix,
+
+  @{bin}/dbus-send rix,
+  @{bin}/xprop     rix,
+
+  @{open_path}                          Px -> child-open-browsers,
+  @{lib}/glycin-loaders/@{d}+/glycin-*  Px -> :glycin:loaders,
+
+  owner @{HOME}/.bitwarden-ssh-agent.sock w,
+
+  owner /tmp/.tmp@{rand6}/ w,
+  owner /tmp/.tmp@{rand6}/stdin rw,
+
+  @{PROC}/@{pids}/ r,
+  @{PROC}/@{pids}/cgroup r,
+  @{PROC}/@{pids}/fd/ r,
+  @{PROC}/@{pids}/maps r,
+  @{PROC}/@{pids}/statm r,
+  @{PROC}/@{pids}/status r,
+
+  include if exists <local/bitwarden>
+}
+
+# vim:syntax=apparmor

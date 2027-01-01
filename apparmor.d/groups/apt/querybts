@@ -3,21 +3,18 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/querybts
 profile querybts @{exec_path} {
   include <abstractions/base>
-  include <abstractions/gtk>
-  include <abstractions/fonts>
-  include <abstractions/fontconfig-cache-read>
-  include <abstractions/freedesktop.org>
+  include <abstractions/apt>
+  include <abstractions/desktop>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
   include <abstractions/ssl_certs>
-  include <abstractions/common/apt>
 
   network inet dgram,
   network inet6 dgram,
@@ -26,21 +23,17 @@ profile querybts @{exec_path} {
   network netlink raw,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
   @{sh_path}        rix,
   @{bin}/stty       rix,
-  @{bin}/ldconfig   rix,
+  @{sbin}/ldconfig  rix,
 
   @{open_path} rPx -> child-open-browsers,
 
   @{bin}/dpkg       rPx -> child-dpkg,
 
   /etc/reportbug.conf r,
-  owner @{HOME}/.reportbugrc r,
 
-  /etc/mime.types r,
   /etc/inputrc r,
 
   /etc/dpkg/origins/ r,
@@ -48,8 +41,7 @@ profile querybts @{exec_path} {
 
   /etc/fstab r,
 
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
+  owner @{HOME}/.reportbugrc r,
 
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,

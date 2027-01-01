@@ -2,24 +2,37 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/fuse-overlayfs
-profile fuse-overlayfs @{exec_path} {
+profile fuse-overlayfs @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
 
-  capability sys_admin,
+  capability chown,
   capability dac_override,
   capability dac_read_search,
-  capability chown,
+  capability fowner,
+  capability setfcap,
+  capability setuid,
+  capability sys_admin,
+
+  unix (send receive) type=stream peer=(label=fusermount),
+
+  mount fstype=fuse.overlayfs  options=(rw,nodev,noatime) fuse-overlayfs -> @{user_share_dirs}/containers/storage/overlay/**/merged/,
+  mount fstype=fuse.fuse-overlayfs options=(rw noatime nodev nosuid) fuse-overlayfs -> @{HOME}/**/,
 
   @{exec_path} mr,
 
-  mount fstype=fuse.* options=(rw,nodev,noatime) @{user_share_dirs}/containers/storage/overlay/**/merged/ -> **,
+  @{bin}/mount          rix,
+  @{bin}/umount         rix,
+  @{bin}/fusermount{,3}  Px,
 
+  owner @{HOME}/{,**} r,
+  owner @{HOME}/**/ rw,
   owner @{user_share_dirs}/containers/storage/overlay/{,**} rwl,
+  @{user_share_dirs}/games/*/.game-root-mnt/ r,
 
   @{PROC}/sys/kernel/overflowgid r,
   @{PROC}/sys/kernel/overflowuid r,

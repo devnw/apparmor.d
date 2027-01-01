@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,7 +10,7 @@ include <tunables/global>
 profile needrestart-apt-pinvoke @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.login1>
   include <abstractions/consoles>
 
   capability dac_read_search,
@@ -19,12 +19,12 @@ profile needrestart-apt-pinvoke @{exec_path} flags=(attach_disconnected) {
 
   @{sh_path}              rix,
   @{bin}/dbus-send        rix,
-  @{bin}/needrestart      rPx,
+  @{sbin}/needrestart     rPx,
   @{bin}/rm               rix,
 
   @{run}/needrestart/{,**} rw,
 
-  /var/log/unattended-upgrades/unattended-upgrades-dpkg.log rw,
+  @{log}/unattended-upgrades/unattended-upgrades-dpkg.log rw,
 
   include if exists <local/needrestart-apt-pinvoke>
 }

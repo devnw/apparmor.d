@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,8 +16,9 @@ profile psi @{exec_path} {
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-compose-cache-write>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-compose-cache-write>
+  include <abstractions/qt-settings-write>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
   include <abstractions/thumbnails-cache-read>
   include <abstractions/user-download-strict>
@@ -34,7 +35,7 @@ profile psi @{exec_path} {
 
   @{bin}/aplay       rCx -> aplay,
   @{bin}/gpg{,2}     rPx,
-  @{bin}/lsb_release rPx -> lsb_release,
+  @{bin}/lsb_release rPx,
   @{open_path}       rPx -> child-open,
   @{lib}/firefox/firefox rPUx,
 
@@ -42,29 +43,26 @@ profile psi @{exec_path} {
 
   /etc/debian_version r,
   /etc/fstab r,
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
 
   owner @{HOME}/ r,
   owner @{user_cache_dirs}/psi/{,**} rw,
   owner @{user_config_dirs}/autostart/psi.desktop rw,
   owner @{user_config_dirs}/psi/ rw,
-  owner @{user_config_dirs}/psi/** rwkl -> @{user_config_dirs}/psi/#@{int},
+  owner @{user_config_dirs}/psi/** rwlk -> @{user_config_dirs}/psi/#@{int},
   owner @{user_share_dirs}/psi/ rw,
   owner @{user_share_dirs}/psi/** rwk,
 
   owner @{tmp}/#@{int} rw,
-  owner @{tmp}/etilqs_@{hex16} rw,
   owner @{tmp}/Psi.* rwl -> /tmp/#@{int},
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
         /dev/shm/#@{int} rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   profile aplay {
     include <abstractions/base>

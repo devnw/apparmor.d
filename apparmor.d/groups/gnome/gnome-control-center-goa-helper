@@ -2,19 +2,14 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gnome-control-center-goa-helper
 profile gnome-control-center-goa-helper @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.Avahi>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/avahi-observe>
   include <abstractions/dconf-write>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
@@ -35,7 +30,7 @@ profile gnome-control-center-goa-helper @{exec_path} {
   dbus send bus=session path=/org/gnome/OnlineAccounts
        interface=org.freedesktop.DBus.ObjectManager
        member=GetManagedObjects
-       peer=(name=:*, label=goa-daemon),
+       peer=(name=@{busname}, label=goa-daemon),
 
   @{exec_path} mr,
 
@@ -60,16 +55,13 @@ profile gnome-control-center-goa-helper @{exec_path} {
 
   owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-gnome-org.gnome.Settings-@{int}.scope/memory.* r,
 
-        @{PROC}/sys/net/ipv6/conf/all/disable_ipv6 r,
         @{PROC}/zoneinfo r,
   owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/cmdline r,
 
   profile bwrap flags=(attach_disconnected,complain) {
     include <abstractions/base>
-    include <abstractions/common/bwrap>
-
-    @{bin}/bwrap mr,
+    include <abstractions/bwrap>
 
     include if exists <local/gnome-control-center-goa-helper_bwrap>
   }

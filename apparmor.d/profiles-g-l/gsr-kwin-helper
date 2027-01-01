@@ -1,0 +1,24 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/gsr-kwin-helper
+profile gsr-kwin-helper @{exec_path} {
+  include <abstractions/base>
+
+  signal (receive) set=(kill) peer=gsr-ui,
+
+  @{exec_path} r,
+
+  /dev/dri/card@{int} r,
+
+  deny /dev/input/event@{int} r, # file_inherit
+
+  include if exists <local/gsr-kwin-helper>
+}
+
+# vim:syntax=apparmor

@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,24 +11,25 @@ profile ibus-dconf @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-session>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/session/org.gtk.vfs.MountTracker>
+  include <abstractions/consoles>
   include <abstractions/dconf-write>
   include <abstractions/nameservice-strict>
 
+  signal receive set=kill peer=@{p_systemd_user},
   signal receive set=term peer=ibus-daemon,
 
   dbus receive bus=session
        interface=org.freedesktop.DBus.Introspectable
        member=Introspect
-       peer=(name=:*, label=gnome-shell),
+       peer=(name=@{busname}, label="{gnome-shell,gnome-extension}"),
+
+  dbus receive bus=system path=/ca/desrt/dconf/Writer/ibus
+       interface=ca.desrt.dconf.Writer
+       member=WritabilityNotify
+       peer=(name=@{busname}, label=dconf),
 
   @{exec_path} mr,
-
-  /usr/share/gdm/greeter-dconf-defaults r,
-  /usr/share/dconf/profile/gdm r,
-
-  /etc/dconf/db/ibus r,
-  /etc/dconf/profile/ibus r,
 
   owner @{desktop_cache_dirs}/dconf/ w,
   owner @{desktop_cache_dirs}/dconf/user rw,
@@ -37,14 +38,12 @@ profile ibus-dconf @{exec_path} flags=(attach_disconnected) {
   owner @{desktop_config_dirs}/dconf/user rw,
   owner @{desktop_config_dirs}/ibus/bus/ r,
   owner @{desktop_config_dirs}/ibus/bus/@{hex32}-unix-{,wayland-}@{int} r,
-  owner @{DESKTOP_HOME}/greeter-dconf-defaults r,
 
   owner @{user_cache_dirs}/ibus/dbus-@{rand8} rw,
 
   owner @{user_config_dirs}/ibus/bus/ r,
   owner @{user_config_dirs}/ibus/bus/@{hex32}-unix-{,wayland-}@{int} r,
-
-  owner /dev/tty@{int} rw,
+  owner @{user_config_dirs}/ibus/bus/machine-id-unix-{,wayland-}@{int} r,
 
   include if exists <local/ibus-dconf>
 }

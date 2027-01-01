@@ -3,17 +3,17 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/tint2
 profile tint2 @{exec_path} {
   include <abstractions/base>
-  include <abstractions/freedesktop.org>
-  include <abstractions/fonts>
-  include <abstractions/fontconfig-cache-read>
   include <abstractions/app-launcher-user>
+  include <abstractions/fontconfig-cache-read>
+  include <abstractions/fonts-strict>
+  include <abstractions/sys/power-supply>
 
   network netlink dgram,
 
@@ -45,10 +45,6 @@ profile tint2 @{exec_path} {
 
   owner @{tmp}/tint2-@{pid}-@{int}.png rw,
 
-  # Battery applet
-  @{sys}/class/power_supply/ r,
-  @{sys}/devices/**/power_supply/**/* r,
-
   @{sys}/fs/cgroup/{,**} r,
 
   /dev/shm/#@{int} rw,
@@ -57,7 +53,7 @@ profile tint2 @{exec_path} {
   owner @{PROC}/@{pid}/mountinfo r,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
   owner @{HOME}/.xsession-errors w,
 
   include if exists <local/tint2>

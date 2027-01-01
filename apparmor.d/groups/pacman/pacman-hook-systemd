@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -32,8 +32,8 @@ profile pacman-hook-systemd @{exec_path} {
   /usr/ rw,
 
         /dev/tty rw,
-        /dev/tty@{int} rw,
-  owner /dev/pts/@{int} rw,
+        /dev/tty@{u8} rw,
+  owner /dev/pts/@{u16} rw,
 
   # Inherit silencer
   deny network inet6 stream,
@@ -45,6 +45,8 @@ profile pacman-hook-systemd @{exec_path} {
 
     capability net_admin,
     capability sys_resource,
+
+    ptrace read peer=@{p_systemd},
 
     signal send set=(cont, term) peer=systemd-tty-ask-password-agent,
 

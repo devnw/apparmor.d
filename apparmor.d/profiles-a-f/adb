@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -31,6 +31,7 @@ profile adb @{exec_path} flags=(attach_disconnected) {
   owner @{HOME}/.android/ rw,
   owner @{HOME}/.android/adb.@{int} rw,
   owner @{HOME}/.android/adbkey rw,
+  owner @{HOME}/.android/adbkey.pub rw,
 
   include if exists <local/adb>
 }

@@ -3,11 +3,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/grub-mkrelpath
+@{exec_path} = @{bin}/grub{,2}-mkrelpath
 profile grub-mkrelpath @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -19,14 +19,18 @@ profile grub-mkrelpath @{exec_path} {
   /{usr/,}{local/,}{s,}bin/zpool rPx,
 
   / r,
-  /usr/share/grub/* r,
+  /usr/share/grub{,2}/{,**} r,
 
-  /boot/ r,
-  /boot/grub/themes/{,**} r,
+  /.snapshots/ r,
+  /.snapshots/@{int}/snapshot/ r,
+
+  @{efi}/ r,
+  @{efi}/grub{,2}/ r,
+  @{efi}/grub{,2}/themes/{,**} r,
 
   /tmp/grub-btrfs.*/@snapshots/@{int}/snapshot/boot/ r,
   /tmp/grub-btrfs.*/@/.snapshots/@{int}/snapshot/boot/ r,
-  /tmp/grub-btrfs.*/@_backup_@{int}/boot/ r,
+  /tmp/grub-btrfs.*/@_backup_*/boot/ r,
   /tmp/grub-btrfs.*/ r,
 
   @{PROC}/@{pids}/mountinfo r,

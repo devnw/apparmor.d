@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,36 +18,39 @@ profile dpkg @{exec_path} {
   capability fowner,
   capability fsetid,
   capability setgid,
+  capability sys_ptrace,
+
+  ptrace read peer=apt,
 
   @{exec_path} mr,
 
   @{sh_path}                 rix,
-  @{bin}/cat                 rix,
-  @{bin}/deb-systemd-helper  rix,
-  @{bin}/deb-systemd-invoke  rix,
-  @{bin}/rm                  rix,
+  @{bin}/cat                  ix,
+  @{bin}/deb-systemd-helper   Px,
+  @{bin}/deb-systemd-invoke   Px,
+  @{bin}/diff                 ix,
+  @{bin}/rm                   ix,
 
-  @{bin}/dpkg-deb                  rpx,
-  @{bin}/dpkg-query                rpx,
-  @{bin}/dpkg-split                rpx,
-  @{bin}/systemctl                 rCx -> systemctl,
-  @{lib}/needrestart/dpkg-status   rPx,
-  /usr/share/debian-security-support/check-support-status.hook rPx,
-
-  @{pager_path}      rPx -> child-pager,
+  @{bin}/dpkg-deb                   px,
+  @{bin}/dpkg-divert                px,
+  @{bin}/dpkg-maintscript-helper    px,
+  @{bin}/dpkg-query                 px,
+  @{bin}/dpkg-split                 px,
+  @{bin}/dpkg-trigger               px,
+  @{bin}/systemctl                  Cx -> systemctl,
+  @{lib}/needrestart/dpkg-status    Px,
+  @{pager_path}                     Px -> child-pager,
+  /usr/share/debian-security-support/check-support-status.hook Px,
 
   # Package maintainer's scripts
-  /var/lib/dpkg/info/*.@{dpkg_script_ext} rPUx,
+  /var/lib/dpkg/info/*.@{dpkg_script_ext} Px,
   /var/lib/dpkg/info/*.control            r,
-  /var/lib/dpkg/tmp.ci/@{dpkg_script_ext} rPUx,
+  /var/lib/dpkg/tmp.ci/@{dpkg_script_ext} Px,
 
-  # For shell pwd
-  /root/ r,
-
+  #aa:lint ignore=too-wide
   # Install/update packages
-  / r,
   /*{,/} rw,
-  /boot/** rwl -> /boot/**,
+  @{efi}/** rwl -> @{efi}/**,
   /etc/** rwl -> /etc/**,
   /opt/** rwl -> /opt/**,
   /srv/** rwl -> /srv/**,
@@ -61,7 +64,10 @@ profile dpkg @{exec_path} {
         @{PROC}/sys/kernel/random/boot_id r,
   owner @{PROC}/@{pid}/fd/ r,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
+
+  #aa:only test
+  /tmp/tmp@{word8}tmp/{,**} rwlk,
 
   profile systemctl {
     include <abstractions/base>

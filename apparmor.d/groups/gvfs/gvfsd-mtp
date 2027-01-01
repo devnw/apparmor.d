@@ -3,17 +3,19 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,gvfs/}gvfsd-mtp
-profile gvfsd-mtp @{exec_path} {
+profile gvfsd-mtp @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/dconf-write>
   include <abstractions/deny-sensitive-home>
   include <abstractions/devices-usb>
-  include <abstractions/freedesktop.org>
+  include <abstractions/gschemas>
+  include <abstractions/gvfs-backend>
+  include <abstractions/mime>
   include <abstractions/private-files-strict>
   include <abstractions/user-download-strict>
 
@@ -21,10 +23,13 @@ profile gvfsd-mtp @{exec_path} {
 
   @{exec_path} mr,
 
-  owner @{HOME}/{,**} rw, # FIXME: ?
-  owner @{MOUNTS}/{,**} rw,
+  / r,
 
-  owner @{run}/user/@{uid}/gvfsd/socket-@{rand8} rw,
+  owner @{HOME}/ r,
+  owner @{HOME}/** rw,
+  owner @{MOUNTS}/** rw,
+
+  @{sys}/devices/**/uevent r,
 
   include if exists <local/gvfsd-mtp>
 }

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -29,7 +29,7 @@ profile signal-desktop-chrome-sandbox @{exec_path} {
   @{PROC}/@{pid}/oom_score_adj w,
 
   # Silencer
-  deny /dev/pts/@{int} rw, # file_inherit
+  deny /dev/pts/@{u16} rw, # file_inherit
 
   include if exists <local/signal-desktop-chrome-sandbox>
 }

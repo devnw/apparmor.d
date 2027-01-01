@@ -1,19 +1,22 @@
 # apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2021-2026 Alexandre Pujol <alexandre@pujol.io>
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/grub-script-check
+@{exec_path} = @{bin}/grub{,2}-script-check
 profile grub-script-check @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
 
   @{exec_path} mr,
 
-  /boot/grub/grub* rw,
+  /.snapshots/grub-snapshot.cfg.new r,
+
+  @{efi}/grub{,2}/grub* rw,
 
   include if exists <local/grub-script-check>
 }

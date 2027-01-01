@@ -2,15 +2,17 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/nvidia-settings
-profile nvidia-settings @{exec_path} {
+profile nvidia-settings @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
+  include <abstractions/gstreamer>
+  include <abstractions/nameservice-strict>
   include <abstractions/nvidia-strict>
 
   @{exec_path} mr,
@@ -19,10 +21,18 @@ profile nvidia-settings @{exec_path} {
 
   owner @{HOME}/.nvidia-settings-rc rw,
 
-  @{sys}/bus/pci/devices/ r,
-  @{sys}/devices/@{pci}/config r,
+        @{sys}/bus/pci/devices/ r,
+        @{sys}/devices/@{pci}/config r,
+        @{sys}/devices/system/node/ r,
+        @{sys}/devices/system/node/node@{int}/cpumap r,
+  owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-nvidia**.service/cpu.max r,
 
-  @{PROC}/devices r,
+  owner @{PROC}/@{pid}/cgroup r,
+  owner @{PROC}/@{pid}/cmdline r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm rw,
+
+  /dev/nvidia-caps/ rw,
+  /dev/nvidia-caps/nvidia-cap@{int} r,
 
   include if exists <local/nvidia-settings>
 }

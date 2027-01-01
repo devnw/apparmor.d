@@ -2,7 +2,7 @@
 # Copyright (C) 2024 valoq <valoq@mailbox.org>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,11 +17,16 @@ profile ouch @{exec_path} {
   owner @{HOME}/.tmp@{rand6}/{,**} rw,
   owner @{HOME}/.tmp-ouch@{rand6}/{,**} rw,
 
+  owner /tmp/ w,
+  owner /tmp/.tmp@{rand6}/{,**} rw,
+  owner /tmp/.tmp-ouch@{rand6}/{,**} rw,
+
   @{sys}/fs/cgroup/user.slice/cpu.max r,
   @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/cpu.max r,
   @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/session-@{word}.scope/cpu.max r,
 
   owner @{PROC}/@{pid}/cgroup r,
+  owner @{PROC}/@{pid}/mountinfo r,
 
   include if exists <local/ouch>
 }

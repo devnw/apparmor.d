@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,11 +11,12 @@ profile os-prober @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/disks-read>
+  include <abstractions/nameservice-strict>
 
   capability dac_read_search,
   capability sys_admin,
 
-  mount options=(rprivate, rw)      -> /,
+  mount options=(rw, make-rprivate) /,
   mount options=(rw, nosuid, nodev) -> /var/lib/os-prober/mount/,
 
   umount /var/lib/os-prober/mount/,
@@ -26,35 +27,39 @@ profile os-prober @{exec_path} flags=(attach_disconnected) {
 
   @{sh_path}               rix,
   @{bin}/{e,f,}grep        rix,
-  @{bin}/blkid             rPx,
-  @{bin}/btrfs             rPx,
   @{bin}/cat               rix,
   @{bin}/cut               rix,
-  @{bin}/dmraid           rPUx,
   @{bin}/find              rix,
-  @{bin}/grub-mount        rPx,
-  @{bin}/grub-probe        rPx,
+  @{bin}/grub{,2}-mount    rPx,
   @{bin}/head              rix,
   @{bin}/kmod              rPx,
   @{bin}/logger            rix,
   @{bin}/ls                rix,
-  @{bin}/lsblk             rPx,
-  @{bin}/lvm               rPx,
+  @{bin}/lsblk            mrPx,
   @{bin}/mkdir             rix,
   @{bin}/mktemp            rix,
   @{bin}/mount             rix,
-  @{bin}/multipath         rPx,
+  @{bin}/mv                rix,
   @{bin}/readlink          rix,
   @{bin}/rm                rix,
   @{bin}/rmdir             rix,
   @{bin}/sed               rix,
-  @{bin}/udevadm           rPx,
+  @{bin}/true             mrix,
+  @{bin}/udevadm          mrPx,
   @{bin}/umount            rix,
   @{bin}/uname             rix,
-  @{bin}/which             rix,
+  @{bin}/unshare           rix,
+  @{bin}/which{,.debianutils}  rix,
   @{lib}/newns             rix,
   @{lib}/os-prober/*       rix,
   @{lib}/os-probes/{,**}   rix,
+  @{sbin}/blkid            rPx,
+  @{sbin}/btrfs            rPx,
+  @{sbin}/dmraid           rPUx,
+  @{sbin}/grub-probe       rPx,
+  @{sbin}/grub2-probe      rPx,
+  @{sbin}/lvm              rPx,
+  @{sbin}/multipath        rPx,
 
   /usr/share/os-prober/common.sh r,
   /usr/share/terminfo/** r,
@@ -62,10 +67,18 @@ profile os-prober @{exec_path} flags=(attach_disconnected) {
   /var/lib/os-prober/{,**} rw,
 
   @{MOUNTS}/ r,
+  # BIOS Windows
+  @{MOUNTS}/{boot,Boot,BOOT}/ r,
+  @{MOUNTS}/{boot,Boot,BOOT}/[Bb][Cc][Dd] r,
+
+  # Linux
+  @{MOUNTS}/@{lib}/ r,
+  @{MOUNTS}/@{lib}/os-release r,
+
   / r,
-  /boot/{efi/,} r,
-  /boot/{efi/,}EFI/ r,
-  /boot/{efi/,}EFI/**/ r,
+  @{efi}/ r,
+  @{efi}/EFI/ r,
+  @{efi}/EFI/**/ r,
 
   owner @{tmp}/os-prober.*/{,**} rw,
 
@@ -74,11 +87,13 @@ profile os-prober @{exec_path} flags=(attach_disconnected) {
   @{sys}/devices/@{pci}/block/*/ r,
   @{sys}/devices/virtual/block/*/ r,
 
+        @{PROC}/mdstat r,
         @{PROC}/swaps r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
-  /dev/tty@{int} rw,
+  # Silencer
+  deny @{HOME}/{,**} r,
 
   include if exists <local/os-prober>
 }

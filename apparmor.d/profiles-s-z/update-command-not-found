@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -19,9 +19,6 @@ profile update-command-not-found @{exec_path} {
   capability dac_read_search,
 
   @{exec_path} r,
-
-  @{python_path} r,
-  @{lib}/ r,
 
   @{bin}/dpkg            rPx -> child-dpkg,
   @{lib}/apt/apt-helper  rix,
@@ -43,7 +40,7 @@ profile update-command-not-found @{exec_path} {
   owner @{PROC}/@{pid}/fd/ r,
 
   # file_inherit
-  /var/log/cron-apt/temp w,
+  @{log}/cron-apt/temp w,
 
   include if exists <local/update-command-not-found>
 }

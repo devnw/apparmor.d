@@ -2,7 +2,7 @@
 # Copyright (C) 2024 odomingao
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,16 +10,15 @@ include <tunables/global>
 profile hyprlock @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/authentication>
-  include <abstractions/fonts>
+  include <abstractions/fonts-strict>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
-  include <abstractions/wayland>
+  include <abstractions/wayland-strict>
 
   network netlink raw,
 
   @{exec_path} mr,
 
-  @{etc_ro}/security/faillock.conf r,
   /etc/shells r,
 
   owner @{HOME}/@{XDG_WALLPAPERS_DIR}/** r,
@@ -29,7 +28,7 @@ profile hyprlock @{exec_path} flags=(attach_disconnected) {
 
   owner @{run}/faillock/@{user} rwk,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/hyprlock>
 }

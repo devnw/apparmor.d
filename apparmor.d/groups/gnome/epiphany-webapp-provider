@@ -2,13 +2,16 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/epiphany-webapp-provider
 profile epiphany-webapp-provider @{exec_path} {
   include <abstractions/base>
+  include <abstractions/bus-session>
+
+  #aa:dbus own bus=session name=org.gnome.Epiphany.WebAppProvider
 
   @{exec_path} mr,
 

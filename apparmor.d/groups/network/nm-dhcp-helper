@@ -2,19 +2,17 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,NetworkManager/}nm-dhcp-helper
 profile nm-dhcp-helper @{exec_path} {
   include <abstractions/base>
-  include <abstractions/dbus>
+  include <abstractions/bus-system>
 
   network inet dgram,
   network inet6 dgram,
-
-  ptrace (readby) peer=NetworkManager,
 
   signal (receive) peer=NetworkManager,
   signal (send) peer=dhclient,

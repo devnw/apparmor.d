@@ -4,6 +4,11 @@
 
 package aa
 
+import (
+	"fmt"
+	"strings"
+)
+
 const (
 	ALL Kind = "all"
 )
@@ -13,8 +18,13 @@ type All struct {
 }
 
 func newAll(q Qualifier, rule rule) (Rule, error) {
-	return &All{Base: newBase(rule)}, nil
+	if len(rule.GetSlice()) > 0 {
+		return nil, fmt.Errorf("'all' rule cannot have additional arguments")
+	}
+	return &All{Base: newBase(rule)}, rule.ValidateMapKeys([]string{})
 }
+
+func (r *All) mergeKey(*strings.Builder) {} // kind-only bucket
 
 func (r *All) Kind() Kind {
 	return ALL

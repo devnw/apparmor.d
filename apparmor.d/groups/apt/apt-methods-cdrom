@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -19,10 +19,10 @@ profile apt-methods-cdrom @{exec_path} {
   capability setgid,
   capability setuid,
 
-  signal (receive) peer=apt,
-  signal (receive) peer=apt-get,
-  signal (receive) peer=aptitude,
-  signal (receive) peer=synaptic,
+  signal receive peer=apt,
+  signal receive peer=apt-get,
+  signal receive peer=aptitude,
+  signal receive peer=synaptic,
 
   @{exec_path} mr,
 
@@ -36,10 +36,10 @@ profile apt-methods-cdrom @{exec_path} {
   /root/ r,
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/apt-methods-cdrom>
 }

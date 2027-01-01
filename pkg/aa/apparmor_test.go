@@ -13,15 +13,15 @@ import (
 )
 
 var (
-	testData = paths.New("../../tests/testdata/")
-	intData  = paths.New("../../apparmor.d")
+	testData     = paths.New("../../tests/testdata/")
+	apparmorDDir = paths.New("../../apparmor.d")
 )
 
 // mustReadProfileFile read a file and return its content as a slice of string.
 // It panics if an error occurs. It removes the last comment line.
 func mustReadProfileFile(path *paths.Path) string {
 	res := strings.Split(path.MustReadFileAsString(), "\n")
-	return strings.Join(res[:len(res)-2], "\n")
+	return strings.Join(res[:len(res)-2], "\n") + "\n"
 }
 
 func TestAppArmorProfileFile_String(t *testing.T) {
@@ -36,12 +36,12 @@ func TestAppArmorProfileFile_String(t *testing.T) {
 			want: ``,
 		},
 		{
-			name: "foo",
+			name: "string.aa",
 			f: &AppArmorProfileFile{
 				Preamble: Rules{
 					&Comment{Base: Base{Comment: " Simple test profile for the AppArmorProfileFile.String() method", IsLineRule: true}},
 					nil,
-					&Abi{IsMagic: true, Path: "abi/4.0"},
+					&Abi{IsMagic: true, Path: "abi/5.0"},
 					&Alias{Path: "/mnt/usr", RewrittenPath: "/usr"},
 					&Include{IsMagic: true, Path: "tunables/global"},
 					&Variable{
@@ -78,21 +78,20 @@ func TestAppArmorProfileFile_String(t *testing.T) {
 							MountPoint:      "@{run}/user/@{uid}/",
 						},
 						&Signal{
-							Access: []string{"receive"},
+							Access: MustAccess(SIGNAL, "receive"),
 							Set:    []string{"term"},
 							Peer:   "at-spi-bus-launcher",
 						},
-						&Ptrace{Access: []string{"read"}, Peer: "nautilus"},
+						&Ptrace{Access: MustAccess(PTRACE, "read"), Peer: "nautilus"},
 						&Unix{
-							Access:    []string{"send", "receive"},
+							Access:    MustAccess(UNIX, "send", "receive"),
 							Type:      "stream",
 							Address:   "@/tmp/.ICE-unix/1995",
 							PeerLabel: "gnome-shell",
-							PeerAddr:  "none",
 						},
-						&Dbus{Access: []string{"bind"}, Bus: "session", Name: "org.gnome.*"},
+						&Dbus{Access: MustAccess(DBUS, "bind"), Bus: "session", Name: "org.gnome.*"},
 						&Dbus{
-							Access:    []string{"receive"},
+							Access:    MustAccess(DBUS, "receive"),
 							Bus:       "system",
 							Path:      "/org/freedesktop/DBus",
 							Interface: "org.freedesktop.DBus",
@@ -100,9 +99,9 @@ func TestAppArmorProfileFile_String(t *testing.T) {
 							PeerName:  ":1.3",
 							PeerLabel: "power-profiles-daemon",
 						},
-						&File{Path: "/opt/intel/oneapi/compiler/*/linux/lib/*.so./*", Access: []string{"r", "m"}},
-						&File{Path: "@{PROC}/@{pid}/task/@{tid}/comm", Access: []string{"r", "w"}},
-						&File{Path: "@{sys}/devices/@{pci}/class", Access: []string{"r"}},
+						&File{Path: "/opt/intel/oneapi/compiler/*/linux/lib/*.so./*", Access: MustAccess(FILE, "r", "m")},
+						&File{Path: "@{PROC}/@{pid}/task/@{tid}/comm", Access: MustAccess(FILE, "r", "w")},
+						&File{Path: "@{sys}/devices/@{pci}/class", Access: MustAccess(FILE, "r")},
 						includeLocal1,
 					},
 				}},
@@ -144,9 +143,35 @@ func TestAppArmorProfileFile_Sort(t *testing.T) {
 						include1, all1, rlimit3, userns1, capability1, capability2,
 						network2, network1, mount2, mount1, remount2, umount2,
 						pivotroot1, changeprofile2, mqueue2, iouring2, signal1,
-						signal2, ptrace1, unix2, dbus2, dbus1, file1, file2,
-						link2, includeLocal1,
+						signal2, ptrace1, unix2, dbus2, dbus1, file1,
+						link2, file2, includeLocal1,
 					},
+				}},
+			},
+		},
+		{
+			name: "deny-link-last",
+			origin: &AppArmorProfileFile{
+				Profiles: []*Profile{{
+					Rules: []Rule{fileDeny1, linkDeny1, linkAudit1, file1},
+				}},
+			},
+			want: &AppArmorProfileFile{
+				Profiles: []*Profile{{
+					Rules: []Rule{file1, linkAudit1, linkDeny1, fileDeny1},
+				}},
+			},
+		},
+		{
+			name: "deny-link-last-reversed",
+			origin: &AppArmorProfileFile{
+				Profiles: []*Profile{{
+					Rules: []Rule{file1, linkAudit1, linkDeny1, fileDeny1},
+				}},
+			},
+			want: &AppArmorProfileFile{
+				Profiles: []*Profile{{
+					Rules: []Rule{file1, linkAudit1, linkDeny1, fileDeny1},
 				}},
 			},
 		},
@@ -207,37 +232,39 @@ func TestAppArmorProfileFile_Integration(t *testing.T) {
 					&Comment{Base: Base{Comment: " Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>", IsLineRule: true}},
 					&Comment{Base: Base{Comment: " SPDX-License-Identifier: GPL-2.0-only", IsLineRule: true}},
 					nil,
-					&Abi{IsMagic: true, Path: "abi/4.0"},
+					&Abi{IsMagic: true, Path: "abi/5.0"},
 					&Include{IsMagic: true, Path: "tunables/global"},
 					&Variable{
 						Name: "exec_path", Define: true,
-						Values: []string{"@{bin}/aa-status", "@{bin}/apparmor_status"},
+						Values: []string{"@{sbin}/aa-status", "@{sbin}/apparmor_status"},
 					},
 				},
 				Profiles: []*Profile{{
 					Header: Header{
 						Name:        "aa-status",
 						Attachments: []string{"@{exec_path}"},
+						Flags:       []string{"attach_disconnected"},
 					},
 					Rules: Rules{
 						&Include{IfExists: true, IsMagic: true, Path: "local/aa-status"},
 						&Capability{Names: []string{"dac_read_search"}},
-						&File{Path: "@{exec_path}", Access: []string{"m", "r"}},
-						&File{Path: "@{PROC}/@{pids}/attr/apparmor/current", Access: []string{"r"}},
-						&File{Path: "@{PROC}/", Access: []string{"r"}},
-						&File{Path: "@{sys}/module/apparmor/parameters/enabled", Access: []string{"r"}},
-						&File{Path: "@{sys}/kernel/security/apparmor/profiles", Access: []string{"r"}},
-						&File{Path: "@{PROC}/@{pids}/attr/current", Access: []string{"r"}},
+						&File{Path: "@{exec_path}", Access: MustAccess(FILE, "m", "r")},
+						&File{Path: "@{att}/profiles/", Access: MustAccess(FILE, "r")},
+						&File{Path: "@{PROC}/@{pid}/attr/apparmor/current", Access: MustAccess(FILE, "r")},
+						&File{Path: "@{PROC}/", Access: MustAccess(FILE, "r")},
+						&File{Path: "@{sys}/module/apparmor/parameters/enabled", Access: MustAccess(FILE, "r")},
+						&File{Path: "@{sys}/kernel/security/apparmor/profiles", Access: MustAccess(FILE, "r")},
+						&File{Path: "@{PROC}/@{pid}/attr/current", Access: MustAccess(FILE, "r")},
 						&Include{IsMagic: true, Path: "abstractions/consoles"},
-						&File{Owner: true, Path: "@{PROC}/@{pid}/mounts", Access: []string{"r"}},
+						&File{Owner: true, Path: "@{PROC}/@{pid}/mounts", Access: MustAccess(FILE, "r")},
 						&Include{IsMagic: true, Path: "abstractions/base"},
-						&File{Path: "/dev/tty@{int}", Access: []string{"r", "w"}},
+						&File{Path: "/dev/tty@{u8}", Access: MustAccess(FILE, "r", "w")},
 						&Capability{Names: []string{"sys_ptrace"}},
-						&Ptrace{Access: []string{"read"}},
+						&Ptrace{Access: MustAccess(PTRACE, "read")},
 					},
 				}},
 			},
-			want: mustReadProfileFile(intData.Join("groups/apparmor/aa-status")),
+			want: mustReadProfileFile(apparmorDDir.Join("groups/apparmor/aa-status")),
 		},
 	}
 	for _, tt := range tests {

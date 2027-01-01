@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,17 +10,20 @@ include <tunables/global>
 profile systemd-inhibit @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/nameservice-strict>
 
   capability net_admin,
   capability sys_resource,
 
-  signal receive set=term peer=packagekitd,
+  signal receive set=term peer=@{p_packagekitd},
 
   @{exec_path} mr,
 
   @{bin}/cat rix,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
+
+  @{PROC}/@{pid}/comm r,
 
   include if exists <local/systemd-inhibit>
 }

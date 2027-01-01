@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,7 +11,7 @@ include <tunables/global>
 profile cups-pk-helper-mechanism @{exec_path} {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/nameservice-strict>
 
   capability dac_read_search,
@@ -22,11 +22,16 @@ profile cups-pk-helper-mechanism @{exec_path} {
 
   #aa:dbus own bus=system name=org.opensuse.CupsPkHelper.Mechanism path=/
 
+  dbus send bus=system path=/org/freedesktop/DBus
+       interface=org.freedesktop.DBus.Properties
+       member=GetAll
+       peer=(name=org.freedesktop.DBus, label=dbus-system//&unconfined),
+
   @{exec_path} mr,
 
   /etc/cups/ppd/*.ppd r,
 
-  owner @{tmp}/[a-z0-9]* rw,
+  owner @{tmp}/@{int} rw,
 
   @{run}/cups/cups.sock rw,
 

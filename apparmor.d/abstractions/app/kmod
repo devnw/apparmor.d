@@ -3,17 +3,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # LOGPROF-SUGGEST: no
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
 
   include <abstractions/consoles>
 
-  @{bin}/depmod    mr,
-  @{bin}/insmod    mr,
-  @{bin}/kmod      mr,
-  @{bin}/lsmod     mr,
-  @{bin}/modinfo   mr,
-  @{bin}/modprobe  mr,
-  @{bin}/rmmod     mr,
+  @{bin}/kmod       mr,
 
   @{lib}/modprobe.d/ r,
   @{lib}/modprobe.d/*.conf r,
@@ -22,6 +16,9 @@
   /etc/depmod.d/*.conf r,
   /etc/modprobe.d/ r,
   /etc/modprobe.d/*.conf r,
+
+  @{run}/modprobe.d/ r,
+  @{run}/modprobe.d/*.conf r,
 
   @{PROC}/cmdline r,
   @{PROC}/modules r,

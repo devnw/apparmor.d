@@ -2,13 +2,15 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/pcscd
-profile pcscd @{exec_path} {
+@{exec_path} = @{sbin}/pcscd
+profile pcscd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus-system>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/devices-usb>
 
   capability net_admin,
@@ -16,22 +18,29 @@ profile pcscd @{exec_path} {
 
   network netlink raw,
 
-  ptrace (read) peer=@{p_systemd_user},
-  ptrace (read) peer=gsd-smartcard,
-  ptrace (read) peer=keepassxc,
-  ptrace (read) peer=pkcs11-register,
-  ptrace (read) peer=rngd,
-  ptrace (read) peer=scdaemon,
-  ptrace (read) peer=veracrypt,
+  ptrace read peer=@{p_systemd_user},
+  ptrace read peer=gsd-smartcard,
+  ptrace read peer=keepassxc,
+  ptrace read peer=pkcs11-register,
+  ptrace read peer=rngd,
+  ptrace read peer=scdaemon,
+  ptrace read peer=veracrypt,
 
   @{exec_path} mr,
 
   /etc/libccid_Info.plist r,
   /etc/reader.conf.d/{,**} r,
 
-  owner @{run}/pcscd/{,pcscd.pid} rw,
+  / r,
+
+  @{att}@{run}/pcscd/pcscd.comm rw,
+  owner @{run}/pcscd/pcscd.comm rw,
+  owner @{run}/pcscd/pcscd.pid rw,
+
+  @{sys}/devices/**/uevent r,
 
   @{PROC}/@{pid}/fdinfo/@{int} r,
+  @{PROC}/@{pids}/cgroup r,
   @{PROC}/@{pids}/stat r,
 
   include if exists <local/pcscd>

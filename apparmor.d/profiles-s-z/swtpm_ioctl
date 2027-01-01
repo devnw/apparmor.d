@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,6 +14,8 @@ profile swtpm_ioctl @{exec_path} {
   capability dac_read_search,
 
   @{exec_path} mr,
+
+  @{run}/libvirt/qemu/swtpm/*.sock rw,
 
   include if exists <local/swtpm_ioctl>
 }

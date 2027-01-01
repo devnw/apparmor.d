@@ -3,21 +3,20 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/filezilla
 profile filezilla @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.Notifications>
-  include <abstractions/bus/org.gnome.SessionManager>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/nameservice-strict>
   include <abstractions/p11-kit>
+  include <abstractions/screen-inhibit>
+  include <abstractions/session-manager>
   include <abstractions/ssl_certs>
   include <abstractions/user-download-strict>
 
@@ -38,7 +37,7 @@ profile filezilla @{exec_path} {
 
   @{bin}/fzsftp      rPx,  # When using SFTP protocol
   @{bin}/fzputtygen rPUx,
-  @{bin}/lsb_release rPx -> lsb_release,
+  @{bin}/lsb_release rPx,
 
   /usr/share/filezilla/{,**} r,
 
@@ -59,7 +58,6 @@ profile filezilla @{exec_path} {
   owner @{user_cache_dirs}/filezilla/ rw,
   owner @{user_cache_dirs}/filezilla/default_*.png rw,
 
-        /tmp/ r,
   owner @{tmp}/fz[0-9]temp-@{int}/ rw,
   owner @{tmp}/fz[0-9]temp-@{int}/fz*-lockfile rwk,
   owner @{tmp}/fz[0-9]temp-@{int}/empty_file_* rw,
@@ -69,7 +67,7 @@ profile filezilla @{exec_path} {
   owner @{PROC}/@{pid}/mounts r,
 
         /dev/tty rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/filezilla>
 }

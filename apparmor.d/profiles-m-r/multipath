@@ -2,11 +2,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/multipath
+@{exec_path} = @{sbin}/multipath
 profile multipath @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/disks-write>
@@ -23,10 +23,15 @@ profile multipath @{exec_path} flags=(attach_disconnected) {
   /etc/multipath/* rwk,
   /etc/systemd/system/ r,
 
+  / r,
+
+  @{att}@{run}/multipathd.socket rw,
+
   @{run}/systemd/system/ r,
 
   @{sys}/bus/ r,
   @{sys}/class/ r,
+  @{sys}/devices/**/uevent r,
   @{sys}/module/*/parameters/multipath r,
 
   @{PROC}/devices r,

@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,7 +15,7 @@ profile needrestart-vmlinuz-get-version @{exec_path} {
 
   @{sh_path}                   rix,
   @{bin}/bzip2                 rix,
-  @{bin}/grep                  rix,
+  @{bin}/{,e}grep              rix,
   @{bin}/gunzip                rix,
   @{bin}/gzip                  rix,
   @{bin}/lzop                  rix,
@@ -23,11 +23,12 @@ profile needrestart-vmlinuz-get-version @{exec_path} {
   @{bin}/rm                    rix,
   @{bin}/tail                  rix,
   @{bin}/tr                    rix,
-  @{bin}/which{,.debianutils}  rix,
+  @{bin}/which{,.debianutils}  rPx,
   @{bin}/xz                    rix,
 
-  /boot/intel-ucode.img r,
-  /boot/vmlinuz* r,
+  @{efi}/amd-ucode.img r,
+  @{efi}/intel-ucode.img r,
+  @{efi}/vmlinuz* r,
 
   owner @{tmp}/tmp.@{rand10} rw,
 

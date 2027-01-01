@@ -2,13 +2,17 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/ubuntu-release-upgrader/release-upgrade-motd
 profile release-upgrade-motd @{exec_path} {
   include <abstractions/base>
+
+  capability dac_read_search,
+
+  mqueue getattr type=posix,
 
   @{exec_path} mr,
 
@@ -24,7 +28,9 @@ profile release-upgrade-motd @{exec_path} {
 
   @{run}/motd.dynamic.new w,
 
-  /dev/tty@{int} rw,
+  @{PROC}/@{pid}/mountinfo r,
+
+  /dev/tty@{u8} rw,
 
   include if exists <local/release-upgrade-motd>
 }

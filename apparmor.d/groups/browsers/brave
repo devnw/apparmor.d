@@ -3,40 +3,35 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{name} = brave{,-beta,-dev,-bin}
 @{domain} = com.brave.Brave org.chromium.Chromium
 @{lib_dirs} = /opt/brave{-bin,.com}{,/@{name}}
-@{config_dirs} = @{user_config_dirs}/BraveSoftware/Brave-Browser{,-Beta,-Dev}
-@{cache_dirs} = @{user_cache_dirs}/BraveSoftware/Brave-Browser{,-Beta,-Dev}
+@{config_dirs} = @{user_config_dirs}/BraveSoftware/
+@{cache_dirs} = @{user_cache_dirs}/BraveSoftware/
 
 @{exec_path} = @{lib_dirs}/@{name}
-profile brave @{exec_path} {
+profile brave @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/app/chromium>
 
-  unix (send, receive) type=stream peer=(label=brave-crashpad-handler),
-
   #aa:dbus own bus=session name=org.mpris.MediaPlayer2.brave path=/org/mpris/MediaPlayer2
+
+  ptrace trace peer=brave,
 
   @{exec_path} mrix,
 
   @{bin}/man  rPUx, #  For "brave --help"
 
-  @{lib_dirs}/chrome_crashpad_handler  rPx -> brave//&brave-crashpad-handler,
-
-  /usr/share/chromium/extensions/ r,
+  @{lib_dirs}/chrome_crashpad_handler  Px -> brave//&brave//crashpad_handler,
 
   /etc/opt/chrome/ r,
   /etc/opt/chrome/native-messaging-hosts/* r,
 
-  owner @{user_config_dirs}/BraveSoftware/ rw,
-
   owner @{config_dirs}/WidevineCdm/libwidevinecdm.so mrw,
-  owner @{cache_dirs}/BraveSoftware/ rw,
 
   owner @{tmp}/net-export/ rw,  # For brave://net-export/
 

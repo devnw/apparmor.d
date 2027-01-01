@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,88 +14,69 @@ include <tunables/global>
 @{exec_path} += @{lib_dirs}/git @{lib_dirs}/git-* @{lib_dirs}/mergetools/*
 profile git @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
-  include <abstractions/nameservice-strict>
-  include <abstractions/ssl_certs>
-
-  network inet dgram,
-  network inet6 dgram,
-  network inet stream,
-  network inet6 stream,
-  network netlink raw,
+  include <abstractions/app/git>
 
   signal send peer=aurpublish,
+  signal receive set=term peer=code,
+
+  # unix (send receive) type=stream peer=(label=claude),
+  unix (send receive) type=stream peer=(label=code),
+  unix type=seqpacket peer=(label=code-shells),
+  unix type=seqpacket peer=(label=code),
 
   @{exec_path} mrix,
 
-  # When you mistype a command, git checks the $PATH variable and search its exec dirs to give you
-  # the most similar commands, which it thinks can be used instead. Git binaries are all under
-  # /usr/bin/ , so allow only this location.
-  @{bin}/ r,
-  deny @{bin}/*/ r,
-  deny /usr/games/ r,
-  deny /usr/local/{s,}bin/ r,
-  deny /usr/local/games/ r,
-  deny /var/lib/flatpak/exports/bin/ r,
-  deny owner @{HOME}/.go/bin/ r,
-  deny owner @{user_bin_dirs}/ r,
+  @{pager_path}      Px -> child-pager,
 
-  # These are needed for "git submodule update"
-  @{sh_path}         rix,
-  @{bin}/{,e}grep    rix,
-  @{bin}/alts        rix,
-  @{bin}/basename    rix,
-  @{bin}/cat         rix,
-  @{bin}/date        rix,
-  @{bin}/dirname     rix,
-  @{bin}/envsubst    rix,
-  @{bin}/gettext     rix,
-  @{bin}/gettext.sh  rix,
-  @{bin}/hostname    rix,
-  @{bin}/mkdir       rix,
-  @{bin}/mv          rix,
-  @{bin}/rm          rix,
-  @{bin}/sed         rix,
-  @{bin}/tar         rix,
-  @{bin}/true        rix,
-  @{bin}/uname       rix,
-  @{bin}/wc          rix,
-  @{bin}/whoami      rix,
+  @{bin}/gh          Px,
+  @{bin}/man         Px,
+  @{bin}/meld       PUx,
+  @{lib}/code/extensions/git/dist/askpass.sh     Px,
+  @{lib}/code/extensions/git/dist/git-editor.sh  Px,
+  /usr/share/aurpublish/*.hook                   Px,
 
-  @{pager_path}      rPx -> child-pager,
+  @{editor_path}         Cx -> editor,
 
-  @{bin}/man         rPx,
-  @{bin}/meld       rPUx,
-  @{lib}/code/extensions/git/dist/askpass.sh     rPx,
-  @{lib}/code/extensions/git/dist/git-editor.sh  rPx,
-  /usr/share/aurpublish/*.hook                   rPx,
+  # TODO: revisit the stacking. Profile with nnp flag that use git should
+  # not use this git profile but a more specific one.
+  @{bin}/gpg{,2}         Cx -> &git//gpg,
+  @{bin}/ssh            rCx -> &git//ssh,
+  @{bin}/ssh.hmac         r,
 
-  @{bin}/gpg{,2}         rCx -> gpg,
-  @{bin}/ssh             rCx -> ssh,
-  @{editor_path}         rCx -> editor,
-
-  /usr/share/git{,-core}/{,**} r,
   /usr/share/libalternatives/{,**} r,
   /usr/share/terminfo/** r,
 
-  /etc/gitconfig r,
   /etc/mailname r,
+  @{etc_ro}/ssh/ssh_config r,
+  @{etc_ro}/ssh/ssh_config.d/{,*} r,
+
+  / r,
 
   owner @{user_projects_dirs}/   rw,
-  owner @{user_projects_dirs}/** rwkl -> @{user_projects_dirs}/**,
+  owner @{user_projects_dirs}/** rwlk -> @{user_projects_dirs}/**,
   owner @{user_projects_dirs}/**/.git/hooks/* rix,
 
   owner @{user_cache_dirs}/*/ rw,
-  owner @{user_cache_dirs}/*/** rwkl -> @{user_cache_dirs}/*/**,
+  owner @{user_cache_dirs}/*/** rwlk -> @{user_cache_dirs}/*/**,
 
   owner @{HOME}/.gitconfig* rw,
   owner @{HOME}/.netrc r,
   owner @{user_config_dirs}/git/{,*} rw,
 
-  owner @{tmp}/.git_vtag_tmp@{rand6} rw,       # For git log --show-signature
-  owner @{tmp}/git-commit-msg-.txt rw,         # For android studio
-  owner @{tmp}/git-difftool.*/{,**} rw,        # For diffs
+  owner @{HOME}/.ansible/tmp{,**} rwlk,
 
+  # GPG / SSH
+  owner @{user_ssh_dirs}/ rw,
+  owner @{user_ssh_dirs}/** rwl -> @{user_ssh_dirs}/**,
+  owner @{run}/user/@{uid}/keyring/ssh rw,
+  owner @{user_gpg_dirs}/ rw,
+  owner @{user_gpg_dirs}/** rwlk -> @{user_gpg_dirs}/**,
+  owner @{run}/user/@{uid}/gnupg/S.gpg-agent rw,
+
+  owner @{run}/user/@{uid}/gcr/ssh rw,
+
+  # file_inherit
+  deny /usr/share/code/{,**} r,
   deny owner @{code_config_dirs}/** rw,
   deny owner @{user_share_dirs}/gvfs-metadata/* r,
   deny owner @{user_share_dirs}/vulkan/** r,
@@ -103,17 +84,23 @@ profile git @{exec_path} flags=(attach_disconnected) {
   deny /usr/share/nvidia/nvidia-application-profiles-* r,
   deny /dev/shm/.org.chromium.Chromium.@{rand6} rw,
 
+  #aa:only test
+  owner /tmp/*tests@{word8}/{,**} rwlk,
+
   profile gpg flags=(attach_disconnected) {
     include <abstractions/base>
     include <abstractions/consoles>
+    include <abstractions/network/netlink>
 
     @{bin}/gpg{,2}     mr,
     @{bin}/gpg-agent  rPx,
 
-    owner @{HOME}/@{XDG_GPG_DIR}/ rw,
-    owner @{HOME}/@{XDG_GPG_DIR}/** rwkl -> @{HOME}/@{XDG_GPG_DIR}/**,
+    owner @{user_gpg_dirs}/ rw,
+    owner @{user_gpg_dirs}/** rwlk -> @{user_gpg_dirs}/**,
 
     owner @{tmp}/.git_vtag_tmp@{rand6} r,
+
+    owner @{run}/user/@{uid}/gnupg/S.gpg-agent rw,
 
     deny @{user_share_dirs}/gvfs-metadata/* r,
 
@@ -132,17 +119,23 @@ profile git @{exec_path} flags=(attach_disconnected) {
     network netlink raw,
 
     @{bin}/ssh mr,
+    @{bin}/ssh.hmac r,
+
+    @{bin}/ksshaskpass ix,
+    @{lib}/code/extensions/git/dist/ssh-askpass.sh Px,
 
     @{etc_ro}/ssh/ssh_config.d/{,*} r,
     @{etc_ro}/ssh/ssh_config r,
 
-    owner @{HOME}/@{XDG_SSH_DIR}/* r,
-    owner @{HOME}/@{XDG_SSH_DIR}/known_hosts.old rwl,
-    owner @{HOME}/@{XDG_SSH_DIR}/known_hosts{,.*} rw,
-    owner @{HOME}/@{XDG_SSH_DIR}/ssh_control_* rwl,
+    owner @{user_ssh_dirs}/{,*} r,
+    owner @{user_ssh_dirs}/known_hosts.old rwl,
+    owner @{user_ssh_dirs}/known_hosts{,.*} rw,
+    owner @{user_ssh_dirs}/ssh_control_* rwl,
 
     owner @{tmp}/git@*:@{int} rwl -> @{tmp}/git@*:@{int}.*,
     owner @{tmp}/ssh-*/agent.@{int} rw,
+    owner @{run}/user/@{uid}/keyring/ssh rw,
+    owner @{run}/user/@{uid}/gcr/ssh rw,
 
     owner @{PROC}/@{pid}/fd/ r,
 
@@ -163,9 +156,12 @@ profile git @{exec_path} flags=(attach_disconnected) {
     include <abstractions/base>
     include <abstractions/app/editor>
 
+    owner @{user_projects_dirs}/ r,
     owner @{user_projects_dirs}/**/ r,
+    owner @{user_projects_dirs}/**/.git/.COMMIT_EDITMSG* rw,
     owner @{user_projects_dirs}/**/.git/@{int} rw,
     owner @{user_projects_dirs}/**/.git/*MSG rw,
+    owner @{user_projects_dirs}/**/.git/COMMIT_EDITMSG* rw,
 
     # The git repository files
     owner @{user_build_dirs}/ r,

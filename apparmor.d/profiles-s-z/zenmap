@@ -3,26 +3,26 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/{zenmap,nmapfe}
 profile zenmap @{exec_path} {
   include <abstractions/base>
-  include <abstractions/gtk>
-  include <abstractions/freedesktop.org>
-  include <abstractions/fonts>
-  include <abstractions/fontconfig-cache-read>
+  include <abstractions/desktop>
   include <abstractions/python>
   include <abstractions/user-download-strict>
 
   signal (send) set=(term, kill) peer=nmap,
 
   @{exec_path} r,
-  @{python_path} r,
 
   @{bin}/nmap rPx,
+
+  /etc/fstab r,
+
+  /usr/share/zenmap/** r,
 
   owner @{HOME}/ r,
   owner @{HOME}/.zenmap/ rw,
@@ -33,11 +33,6 @@ profile zenmap @{exec_path} {
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
-  /etc/fstab r,
-
-  /usr/share/zenmap/** r,
-
-  owner @{tmp}/* rw,
   owner @{tmp}/zenmap-stdout-* rw,
 
   include if exists <local/zenmap>

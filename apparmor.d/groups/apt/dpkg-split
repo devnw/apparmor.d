@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -27,7 +27,10 @@ profile dpkg-split @{exec_path} {
   /var/cache/apt/archives/*.deb r,
 
         @{user_pkg_dirs}/** r,
-  owner @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  owner @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
+
+  #aa:only test
+  /tmp/@{rand10}/{,**} rw,
 
   include if exists <local/dpkg-split>
 }

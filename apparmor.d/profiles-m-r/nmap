@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,9 +15,12 @@ profile nmap @{exec_path} {
 
   capability net_bind_service,
   capability net_raw,
+  capability dac_override,
+  capability dac_read_search,
 
   network inet dgram,
   network inet6 dgram,
+  network packet dgram,
   network inet stream,
   network inet6 stream,
   network inet raw,
@@ -31,6 +34,9 @@ profile nmap @{exec_path} {
 
   /usr/share/nmap/** r,
 
+  /var/tmp/*.nmap w,
+  /var/tmp/*.gnmap w,
+
   owner @{tmp}/zenmap-stdout-* rw,
   owner @{tmp}/zenmap-*.xml rw,
 
@@ -38,6 +44,7 @@ profile nmap @{exec_path} {
   owner @{PROC}/@{pid}/net/if_inet6 r,
   owner @{PROC}/@{pid}/net/ipv6_route r,
   owner @{PROC}/@{pid}/net/route r,
+  owner @{sys}/devices/virtual/net/*/statistics/rx_{missed,fifo}_errors r,
 
   # unprivileged
 #  @{PROC}/@{pid}/net/dev r,

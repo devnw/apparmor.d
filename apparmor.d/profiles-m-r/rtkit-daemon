@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,8 +11,13 @@ include <tunables/global>
 profile rtkit-daemon @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/nameservice-strict>
+
+  # As abstractions/bus-session is not set, only the bus=system part of the
+  # abstraction will be allowed. i.e. org.freedesktop.login1.Manager
+  include <abstractions/screen-inhibit>
 
   capability dac_read_search,
   capability setgid,
@@ -24,6 +29,8 @@ profile rtkit-daemon @{exec_path} flags=(attach_disconnected) {
   #aa:dbus own bus=system name=org.freedesktop.RealtimeKit1
 
   @{exec_path} mr,
+
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   # When applying policies to processes
   @{PROC}/@{pids}/stat r,

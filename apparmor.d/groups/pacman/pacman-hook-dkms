@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,17 +18,16 @@ profile pacman-hook-dkms @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  @{sh_path}    rix,
-  @{bin}/dkms   rPx,
-  @{bin}/kmod   rPx,
-  @{bin}/nproc  rix,
+  @{sh_path}       rix,
+  @{bin}/{,e}grep  rix,
+  @{bin}/kmod       Px,
+  @{bin}/nproc      Px,
+  @{sbin}/dkms      Px,
 
   /usr/src/ r,
   /usr/src/**.conf r,
 
   /etc/dkms/{,*} r,
-
-  /dev/tty rw,
 
   # Inherit Silencer
   deny network inet stream,

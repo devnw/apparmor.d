@@ -3,26 +3,22 @@
 # Copyright (C) 2024 Besanon  <m231009ts@mailfence.com>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/lxqt-runner
-profile lxqt-runner @{exec_path} {
+profile lxqt-runner @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/lxqt>
 
+  ptrace read peer=lxqt-session,
+
   @{exec_path} mr,
-
-  /usr/share/icons/ r,
-  /usr/share/desktop-directories/ r,
-  /usr/share/desktop-directories/{,**} r,
-
-  /etc/xdg/menus/lxqt-applications.menu r,
 
   owner @{user_config_dirs}/lxqt/lxqt-runner.conf.lock rwk,
   owner @{user_config_dirs}/lxqt/#@{int} rw,
-  owner @{user_config_dirs}/lxqt/lxqt-runner.conf.@{rand6} rwkl  -> @{user_config_dirs}/lxqt/#@{int},
+  owner @{user_config_dirs}/lxqt/lxqt-runner.conf.@{rand6} rwlk  -> @{user_config_dirs}/lxqt/#@{int},
 
   owner /tmp/@{int} r,
 

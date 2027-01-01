@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,6 +17,7 @@ profile sudo @{exec_path} flags=(attach_disconnected) {
   capability fowner,
   capability mknod,
   capability sys_ptrace,
+  capability kill,
 
   network inet dgram,
   network inet6 dgram,
@@ -25,14 +26,15 @@ profile sudo @{exec_path} flags=(attach_disconnected) {
 
   signal send set=(winch, hup, term),
 
-  @{bin}/@{shells}                  rUx,
+  @{shells_path}                  rUx,
   @{lib}/**                         PUx,
   /opt/*/**                         PUx,
   /snap/snapd/@{int}@{bin}/snap    rPUx,
+  @{user_bin_dirs}/**               PUx,
+  @{user_share_dirs}/pipx/venvs/*/bin/* rPUx,
 
   /etc/default/locale r,
 
-        /var/db/sudo/lectured/ r,
   owner /var/db/sudo/lectured/@{uid} rw,
   owner /var/lib/extrausers/shadow r,
 

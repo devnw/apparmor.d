@@ -2,69 +2,61 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/needrestart
+@{exec_path} = @{sbin}/needrestart
 profile needrestart @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
-  include <abstractions/nameservice-strict>
-  include <abstractions/perl>
+  include <abstractions/common/debconf>
   include <abstractions/python>
-  include <abstractions/wutmp>
 
   capability checkpoint_restore,
   capability dac_read_search,
-  capability kill,
   capability sys_ptrace,
 
   ptrace read,
 
-  mqueue (r,getattr) type=posix /,
+  mqueue (read, getattr) type=posix /att/*/,
 
   @{exec_path} mrix,
 
-  @{bin}/*                                 r,
-  @{sh_path}                               rix,
   @{bin}/dpkg-query                        rpx,
   @{bin}/fail2ban-server                   rPx,
-  @{bin}/locale                            rix,
-  @{python_path}                           rix,
-  @{bin}/sed                               rix,
   @{bin}/stty                              rix,
   @{bin}/systemctl                         rCx -> systemctl,
   @{bin}/systemd-detect-virt               rPx,
   @{bin}/udevadm                           rCx -> udevadm,
-  @{bin}/unix_chkpwd                       rPx,
-  @{bin}/whiptail                          rPx,
-  @{bin}/who                               rix,
+  @{bin}/which{,.debianutils}              rix,
+  @{bin}/who                               rPx,
   @{lib}/needrestart/*                     rPx,
-  /usr/share/debconf/frontend              rix,
+  @{python_path}                           rix,
+  @{sbin}/unix_chkpwd                      rPx,
 
-  @{att}/@{lib}/@{python_name}/**          r,
+  @{etc_ro}/needrestart/hook.d/*           rPx,
+  @{etc_ro}/needrestart/notify.d/*         rPx,
+  @{etc_ro}/needrestart/restart.d/*        rPx,
 
-  /usr/share/needrestart/{,**} r,
-  /usr/share/unattended-upgrades/unattended-upgrade-shutdown r,
-
-  /etc/debconf.conf r,
   /etc/init.d/* r,
   /etc/needrestart/{,**} r,
-  /etc/needrestart/*.d/* rix,
   /etc/shadow r,
 
   / r,
-  /boot/ r,
-  /boot/intel-ucode.img r,
-  /boot/vmlinuz* r,
+  /att/**/ r,
+  @{efi}/ r,
+  @{efi}/* r,
+  /opt/*/** r,
+  @{bin}/* r,
+  @{lib}/** r,
+  @{sbin}/** r,
+  @{att}@{lib}/** r,
+  /usr/share/** r,
+  /var/lib/*/** r,
 
-  owner /var/lib/juju/agents/{,**} r,
-  owner /var/cache/debconf/{config,passwords,templates}.dat{,-new,-old} rwk,
+  @{run}/systemd/sessions/* r,
 
   /tmp/@{word10}/ rw,
-
-  owner @{run}/sshd.pid r,
 
         @{PROC}/ r,
         @{PROC}/@{pids}/cgroup r,
@@ -72,10 +64,13 @@ profile needrestart @{exec_path} flags=(attach_disconnected) {
         @{PROC}/@{pids}/environ r,
         @{PROC}/@{pids}/maps r,
         @{PROC}/@{pids}/stat r,
+        @{PROC}/@{pids}/status r,
   owner @{PROC}/@{pid}/fd/ r,
 
   /dev/ r,
   /dev/**/ r,
+
+  deny mqueue type=posix /,
 
   profile systemctl {
     include <abstractions/base>

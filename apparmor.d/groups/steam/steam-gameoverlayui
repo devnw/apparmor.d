@@ -2,11 +2,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{runtime} = SteamLinuxRuntime_sniper
+@{runtime} = SteamLinuxRuntime_{sniper,soldier}
 @{share_dirs} = @{user_share_dirs}/Steam @{HOME}/.steam/debian-installation
 @{lib_dirs} = @{share_dirs}/ubuntu@{int2}_{32,64} @{share_dirs}/linux{32,64}
 @{runtime_dirs} = @{lib_dirs}/steam-runtime{,-sniper}
@@ -49,6 +49,8 @@ profile steam-gameoverlayui @{exec_path} flags=(attach_disconnected) {
   owner @{share_dirs}/resource/{,**} rk,
   owner @{share_dirs}/userdata/@{int}/{,**} rk,
 
+  owner @{att}/dev/shm/ValveIPCSHM_@{uid} rw,
+
   owner /dev/shm/u@{uid}-Shm_@{hex} rw,
   owner /dev/shm/u@{uid}-ValveIPCSharedObj-Steam rwk,
   owner /dev/shm/ValveIPCSHM_@{uid} rw,
@@ -61,8 +63,6 @@ profile steam-gameoverlayui @{exec_path} flags=(attach_disconnected) {
   @{sys}/ r,
   @{sys}/kernel/ r,
   @{sys}/devices/ r,
-  @{sys}/devices/system/ r,
-  @{sys}/devices/system/cpu/cpu@{int}/ r,
 
   @{PROC}/version r,
 

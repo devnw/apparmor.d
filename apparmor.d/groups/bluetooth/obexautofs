@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -26,11 +26,6 @@ profile obexautofs @{exec_path} {
 
   owner @{HOME}/*/ r,
   owner @{HOME}/*/*/ r,
-
-  @{sys}/devices/@{pci}/usb@{int}/bConfigurationValue r,
-  @{sys}/devices/@{pci}/usb@{int}/**/bConfigurationValue r,
-  @{sys}/devices/@{pci}/usb@{int}/{uevent,busnum,devnum,speed,descriptors} r,
-  @{sys}/devices/@{pci}/usb@{int}/**/{uevent,busnum,devnum,speed,descriptors} r,
 
   /dev/fuse rw,
 

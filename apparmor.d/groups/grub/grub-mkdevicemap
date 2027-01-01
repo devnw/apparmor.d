@@ -2,16 +2,25 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/grub-mkdevicemap
+@{exec_path} = @{sbin}/grub-mkdevicemap @{sbin}/grub2-mkdevicemap
 profile grub-mkdevicemap @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/disks-read>
+
+  capability sys_admin,
 
   @{exec_path} mr,
+
+  @{efi}/grub{,2}/device.map rw,
+
+  @{PROC}/devices r,
+
+  /dev/mapper/control rw,
 
   include if exists <local/grub-mkdevicemap>
 }

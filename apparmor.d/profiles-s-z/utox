@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -27,9 +27,6 @@ profile utox @{exec_path} {
   @{exec_path} mr,
 
   @{open_path} rCx -> child-open,
-
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
 
   owner @{HOME}/ r,
   owner @{user_config_dirs}/tox/ rw,

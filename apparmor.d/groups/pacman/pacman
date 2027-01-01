@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,7 +12,9 @@ profile pacman @{exec_path} flags=(attach_disconnected) {
   include <abstractions/consoles>
   include <abstractions/disks-read>
   include <abstractions/nameservice-strict>
-  include <abstractions/perl>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/https>
   include <abstractions/ssl_certs>
 
   capability audit_write,
@@ -27,115 +29,93 @@ profile pacman @{exec_path} flags=(attach_disconnected) {
   capability setfcap,
   capability setgid,
   capability setuid,
+  capability sys_admin,
   capability sys_chroot,
   capability sys_ptrace,
   capability sys_resource,
-
-  network inet stream,
-  network inet6 stream,
-  network inet dgram,
-  network inet6 dgram,
-  network netlink raw,
-  network unix stream,
 
   ptrace read,
 
   signal send,
   signal receive set=(term winch) peer=makepkg//sudo,
 
+  unix (send receive) type=stream addr=none,
+
   @{exec_path} mrix,
 
-  @{bin}/gpg{,2}      rCx -> gpg,
-  @{bin}/gpgconf      rCx -> gpg,
-  @{bin}/gpgsm        rCx -> gpg,
+  # Pacman's keyring
+  @{bin}/gpg{,2}                                  Cx -> &pacman//gpg,
+  @{bin}/gpgconf                                  Cx -> &pacman//gpg,
+  @{bin}/gpgsm                                    Cx -> &pacman//gpg,
 
-  # Pacman hooks & install scripts
-  @{sh_path}                         rix,
-  @{coreutils_path}                  rix,
-  @{bin}/appstreamcli                rPx,
-  @{bin}/arch-audit                  rPx,
-  @{bin}/archlinux-java              rPx,
-  @{bin}/bootctl                     rPx,
-  @{bin}/cert-sync                   rPx,
-  @{bin}/checkrebuild                rPUx,
-  @{bin}/dconf                       rPx,
-  @{bin}/dot                         rix,
-  @{bin}/fc-cache{,-32}              rPx,
-  @{bin}/filecap                     rix,
-  @{bin}/gdbus                       rix,
-  @{bin}/gdk-pixbuf-query-loaders    rPx,
-  @{bin}/getent                      rix,
-  @{bin}/gettext                     rix,
-  @{bin}/ghc-pkg-@{version}          rix,
-  @{bin}/gio-querymodules            rPx,
-  @{bin}/glib-compile-schemas        rPx,
-  @{bin}/groupadd                    rPx,
-  @{bin}/gtk-query-immodules-{2,3}.0 rPx,
-  @{bin}/gtk{,4}-update-icon-cache   rPx,
-  @{bin}/iconvconfig                 rix,
-  @{bin}/install-catalog             rPx,
-  @{bin}/install-info                rPx,
-  @{bin}/iscsi-iname                 rix,
-  @{bin}/journalctl                  rPx,
-  @{bin}/killall                     rix,
-  @{bin}/ldconfig                    rix,
-  @{bin}/locale-gen                  rPx,
-  @{bin}/mkinitcpio                  rPx,
-  @{bin}/needrestart                 rPx,
-  @{bin}/pacdiff                     rPx,
-  @{bin}/pacman-key                  rPx,
-  @{bin}/pkgfile                     rPUx,
-  @{bin}/pkill                       rix,
-  @{bin}/rsync                       rix,
-  @{bin}/sbctl                       rPx,
-  @{bin}/setcap                      rix,
-  @{bin}/setfacl                     rix,
-  @{bin}/sysctl                      rPx,
-  @{bin}/systemctl                   rCx -> systemctl,
-  @{bin}/systemd-*                   rPx,
-  @{bin}/tput                        rix,
-  @{bin}/update-ca-trust             rPx,
-  @{bin}/update-desktop-database     rPx,
-  @{bin}/update-grub                 rPx,
-  @{bin}/update-mime-database        rPx,
-  @{bin}/vercmp                      rix,
-  @{bin}/which                       rix,
-  @{bin}/xmlcatalog                  rix,
-  @{lib}/systemd/systemd-*           rPx,
-  @{lib}/ghc-@{version}/bin/ghc-pkg-@{version} rix,
-  @{lib}/vlc/vlc-cache-gen           rPx,
-  /opt/Mullvad*/resources/mullvad-setup  rPx,
-  /usr/share/code-features/patch.py      rPx,
-  /usr/share/code-marketplace/patch.py   rPx,
-  /usr/share/libalpm/scripts/*           rPUx,
-  /usr/share/texmf-dist/scripts/texlive/mktexlsr rPUx,
+  # Common program found in hooks & install scripts
+  @{sh_path}                                     rix,
+  @{coreutils_path}                              rix,
+  @{bin}/dot                                      ix,
+  @{bin}/filecap                                  ix,
+  @{bin}/getent                                   ix,
+  @{bin}/gettext                                  ix,
+  @{bin}/gzip                                     ix,
+  @{bin}/rsync                                    ix,
+  @{bin}/setfacl                                  ix,
+  @{bin}/tput                                     ix,
+  @{bin}/vercmp                                   ix,
+  @{bin}/which{,.debianutils}                     ix,
+  @{bin}/xmlcatalog                               ix,
+  @{sbin}/iconvconfig                             ix,
+  @{sbin}/iscsi-iname                             ix,
+  @{sbin}/setcap                                  ix,
 
-  # For shell pwd, keept as it can annoy some users to see error in pacman output
+  @{bin}/dbus-send                                Cx -> bus,
+  @{bin}/gdbus                                    Cx -> bus,
+  @{bin}/killall                                  Cx -> pkill,
+  @{bin}/kmod                                     Cx -> kmod,
+  @{bin}/pkill                                    Cx -> pkill,
+  @{bin}/systemctl                                Cx -> systemctl,
+  @{sbin}/ldconfig                                Cx -> ldconfig,
+
+  #aa:lint ignore=too-wide
+  # Hooks & install scripts can legitimately start/restart anything
+  # PU is only used as a safety fallback.
+  @{bin}/**                                       PUx,
+  @{sbin}/**                                      PUx,
+  /opt/*/**                                       PUx,
+  /etc/**                                         PUx,
+  /usr/share/**                                   PUx,
+
+  priority=-1 @{lib}/**                          PUx,
+  @{lib}/ghc-@{version}/bin/ghc-pkg-@{version}    Px,
+  @{lib}/systemd/systemd-*                        Px,
+  @{lib}/vlc/vlc-cache-gen                        Px,
+
+  # For shell pwd, keept as it can annoy users to see error in pacman output
   /**/ r,
 
   # Install/update packages
+  #aa:lint ignore=too-wide
   / r,
   /*{,/} rw,
-  /boot/** rwl -> /boot/**,
-  /etc/** rwl -> /etc/**,
-  /opt/** rwl -> /opt/**,
-  /srv/** rwl -> /srv/**,
-  /usr/** rwlk -> /usr/**,
-  /var/** rwlk -> /var/**,
+  @{efi}/** rwlk,
+  /etc/** rwlk,
+  /opt/** rwlk,
+  /srv/** rwlk,
+  /usr/** rwlk,
+  /var/** rwlk,
 
   # Read packages files
   @{user_pkg_dirs}/{,**} r,
 
   owner /var/lib/pacman/{,**} rwl,
   owner @{tmp}/alpm_@{rand6}/{,**} rw,
-  owner @{tmp}/checkup-db-@{int}/sync/{,*.db*} rw,
-  owner @{tmp}/checkup-db-@{int}/db.lck rw,
+  owner @{tmp}/arch-update-@{uid}/checkupdates-@{rand}/sync/** w,
+  @{tmp}/checkup-db-@{int}/db.lck rw,
+  @{tmp}/checkup-db-@{int}/sync/{,*.db*} rw,
+  @{tmp}/checkup-db-@{uid}/sync/download-@{rand6}/{,*} rw,
 
   @{run}/utmp rk,
 
   @{sys}/{,**} r,
 
-        @{PROC}/@{pids}/ r,
         @{PROC}/@{pids}/cgroup r,
         @{PROC}/@{pids}/cmdline r,
         @{PROC}/@{pids}/environ r,
@@ -146,13 +126,7 @@ profile pacman @{exec_path} flags=(attach_disconnected) {
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mounts r,
 
-        /dev/tty@{int} rw,
-  owner /dev/pts/@{int} rw,
-
-  # Silencer,
-  deny @{HOME}/ r,
-  deny @{HOME}/**/ r,
-  deny /tmp/ r,
+  owner /dev/pts/@{u16} rw,
 
   profile gpg {
     include <abstractions/base>
@@ -175,28 +149,34 @@ profile pacman @{exec_path} flags=(attach_disconnected) {
     @{bin}/gpg-connect-agent rix,
 
     /etc/pacman.d/gnupg/ rw,
-    /etc/pacman.d/gnupg/** rwkl -> /etc/pacman.d/gnupg/**,
+    /etc/pacman.d/gnupg/** rwlk -> /etc/pacman.d/gnupg/**,
 
-    @{HOME}/@{XDG_GPG_DIR}/*.conf r,
+    @{run}/user/@{uid}/gnupg/ w,
+
+    @{user_gpg_dirs}/*.conf r,
 
     @{PROC}/@{pid}/fd/ r,
     @{PROC}/@{pid}/task/@{tid}/comm rw,
 
-          /dev/tty@{int} rw,
-    owner /dev/pts/@{int} rw,
+          /dev/tty@{u8} rw,
+    owner /dev/pts/@{u16} rw,
 
     deny @{user_share_dirs}/sddm/* rw,
 
     include if exists <local/pacman_gpg>
   }
 
-  profile systemctl {
+  profile systemctl flags=(attach_disconnected) {
     include <abstractions/base>
     include <abstractions/app/systemctl>
+    include <abstractions/journal-read>
+    include <abstractions/nameservice-strict>
 
     capability net_admin,
     capability dac_read_search,
     capability sys_resource,
+
+    ptrace read peer=@{p_systemd},
 
     signal send set=cont peer=child-pager,
     signal send set=(cont term) peer=systemd-tty-ask-password-agent,
@@ -206,12 +186,74 @@ profile pacman @{exec_path} flags=(attach_disconnected) {
     @{bin}/systemd-tty-ask-password-agent rPx,
 
     /etc/machine-id r,
-
-    /{run,var}/log/journal/ r,
-    /{run,var}/log/journal/@{hex32}/ r,
-    /{run,var}/log/journal/@{hex32}/*.journal* r,
+    /etc/systemd/user/** w,
 
     include if exists <local/pacman_systemctl>
+  }
+
+  profile bus {
+    include <abstractions/base>
+    include <abstractions/app/bus>
+    include <abstractions/bus-system>
+    include <abstractions/bus/system/org.freedesktop.PackageKit>
+
+    @{bin}/gdbus rix,
+
+    include if exists <local/pacman_bus>
+  }
+
+  profile pkill {
+    include <abstractions/base>
+    include <abstractions/app/pgrep>
+
+    capability dac_read_search,
+    capability kill,
+
+    signal send,
+
+    @{bin}/killall mr,
+    @{bin}/pkill mr,
+
+    include if exists <local/pacman_pkill>
+  }
+
+  profile kmod {
+    include <abstractions/base>
+    include <abstractions/app/kmod>
+
+    include if exists <local/pacman_kmod>
+  }
+
+  profile ldconfig {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    capability sys_chroot,
+
+    @{sh_path}              rix,
+    @{sbin}/ldconfig       mrix,
+
+    @{lib}/ r,
+    @{lib}/** rw,
+    /usr/local/ r,
+    /usr/local/lib/ r,
+
+    /opt/**/@{lib}/ r,
+    /opt/**/@{lib}/@{multiarch}/ r,
+    /opt/**/@{lib}/**.so* r,
+
+    /etc/ld.so.cache rw,
+    /etc/ld.so.cache~ rw,
+    /etc/tunables.conf r,
+    /etc/tunables.conf.d/{,*.conf} r,
+
+    /etc/tunables.conf r,
+    /etc/tunables.conf.d/{,**} r,
+
+          /var/cache/ldconfig/ rw,
+    owner /var/cache/ldconfig/aux-cache* rw,
+
+    include if exists <local/pacman_ldconfig>
   }
 
   include if exists <usr/pacman.d>

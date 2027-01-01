@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,6 +11,8 @@ profile swtpm_setup @{exec_path} {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
 
+  unix (send receive) type=stream peer=(label=swtpm),
+
   @{exec_path} mr,
 
   @{bin}/swtpm          rPx,
@@ -18,12 +20,12 @@ profile swtpm_setup @{exec_path} {
 
   /etc/swtpm_setup.conf r,
 
-  /var/log/swtpm/{,**} w,
+  @{log}/swtpm/{,**} w,
   /var/lib/libvirt/swtpm/@{uuid}/tpm2/ r,
 
-  owner @{tmp}/swtpm_setup.certs.*/ w,
-  owner @{tmp}/swtpm_setup.certs.*/*.cert rw,
-  owner @{tmp}/.swtpm_setup.pidfile* rw,
+  owner @{tmp}/.swtpm_setup.pidfile.@{rand6} rw,
+  owner @{tmp}/swtpm_setup.certs.@{rand6}/ w,
+  owner @{tmp}/swtpm_setup.certs.@{rand6}/*.cert rw,
 
   include if exists <local/swtpm_setup>
 }

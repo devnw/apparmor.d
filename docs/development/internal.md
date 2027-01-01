@@ -4,10 +4,9 @@ title: Internal
 
 ## Profile Context
 
-These are context helper to be used for in sub profile, they aim at providing a minimal set of rules for a given program. The calling profile only needs to add rules dependant of its use case.
+These are context helpers to be used in a subprofile, they aim at providing a minimal set of rules for a given program. The calling profile only needs to add rules dependent on its use case.
 
-See [abstractions/app](abstractions.md#context-helper) for more information.
-
+See [abstractions/app](../abstractions/app.md) for more information.
 
 ## Open Resources
 
@@ -27,7 +26,7 @@ Directly using any of the following:
 - `include <abstractions/app-launcher-user>`
 - `include <abstractions/app-launcher-root>`
 
-Allow every installed program to be started from the current program with or without profile. This is a very permissive rule and should be avoided if possible. They are however legitimately needed for program launcher.
+Allow every installed program to be started from the current program with or without a profile. This is a very permissive rule and should be avoided if possible. They are however legitimately needed for program launchers.
 
 ### **`child-open`**
 
@@ -118,7 +117,7 @@ This version of child-open only allow to open browsers & folders:
 
 !!! warning
 
-    Although needed to not break a program, wrongly used these profiles can lead to confinment escape.
+    These profiles are needed to avoid breaking a program, but if used incorrectly, they can lead to confinement escape.
 
 
 ## Children profiles
@@ -149,7 +148,7 @@ It can be as follows in a profile:
 
 Common `systemctl` action. Do not use it too much as most of the time you will need more privilege than what this profile is giving you.
 
-It is recommended to transition [in a subprofile](abstractions.md#appsystemctl) everything that is not generic and that may require some access (so restart, enable...), while `child-systemctl` can handle the more basic tasks.
+It is recommended to transition [in a subprofile](../abstractions/app.md) everything that is not generic and that may require some access (so restart, enable...), while `child-systemctl` can handle the more basic tasks.
 
 
 ## Labelled programs
@@ -161,10 +160,10 @@ All common programs are tracked and labelled in the [`apparmor.d/tunables/multia
 
 **[<span class="pg-red">:material-tag-heart-outline: abi/4.0</span>]("Minimum version")**
 
-The flag `attach_disconnect` control how disconnected paths are handled. It determines if pathnames resolved to be outside the namespace are attached to the root (ie. have the `/` character prepended). 
+The flag `attach_disconnect` controls how disconnected paths are handled. It determines if pathnames resolved to be outside the namespace are attached to the root (i.e., have the `/` character prepended). 
 It is a security issue as it allows disconnected paths to alias to other files that exist in the file name. Therefore, it is only provided to work around problems that can arise with sandboxed programs.
 
-AppAmor 4.0 provides the `attach_disconnect.path` flag allowing to reattach this path to a prefix that is not `/`. When used it provides an important security improvement from AppArmor 3.0.
+AppArmor 4.0 provides the `attach_disconnect.path` flag allowing to reattach this path to a prefix that is not `/`. When used, it provides an important security improvement over AppArmor 3.0.
 
 **`apparmor.d`** uses `attach_disconnect.path` by **default and automatically** on all profiles with the `attach_disconnect` flag. The attached path is set to `@{att}` a new dynamically generated variable set at build time in the preamble of all profile to be:
 
@@ -191,11 +190,20 @@ The possible solutions are:
 
 ## Stacking
 
-[Stacking](https://gitlab.com/apparmor/apparmor/-/wikis/AppArmorStacking) of two or more profile is the strict intersection them. It is a way to ensure that a profile never becomes more permissive than the intersection of all profiles in the stack. It provides several abilities to the policy author: 
+A [stack](https://gitlab.com/apparmor/apparmor/-/wikis/AppArmorStacking) is a set of profiles that confine a process at the same time. The confinement of a stack is the strict intersection of its profiles: an access is allowed only if every profile in the stack allows it, so a deny from any one of them wins. Nothing is applied "first" or "then", so the order does not matter: `firefox//&global` and `global//&firefox` confine the process the same way.
 
-- It can be used to ensure that confinement never becomes more permissive.
-- To reduce the permissions of a generic profile on a specific task.
-- To provide both system level and container and user level policy (when combined with policy namespaces).
+Stacking ensures that a profile never becomes more permissive than the intersection of all profiles in the stack. It gives the policy author several abilities:
+
+- Ensure that confinement never becomes more permissive.
+- Reduce the permissions of a generic profile on a specific task.
+- Provide system level, container level, and user level policy at the same time (when combined with policy namespaces).
+
+A stack is created in a transition rule with `&`. Where the `&` sits only changes which profiles end up in the stack:
+
+- A leading `&` (`-> &X`) keeps the current confinement and adds `X`. From `plasmashell`, `cx -> &plasma-welcome//QtWebEngineProcess` gives `plasmashell` AND `plasma-welcome//QtWebEngineProcess` (`//` refers to the child profile `QtWebEngineProcess` of `plasma-welcome`).
+- With no leading `&`, the rule spells out the full stack: `-> gnome-desktop-thumbnailers//&glycin//loaders` gives `gnome-desktop-thumbnailers` AND `glycin//loaders`.
+
+When the rule sits inside the profile it names, both forms do the same thing: one names the current profile, the other leaves it implicit. The explicit form is preferred, as it is clearer and less prone to issues in AppArmor.
 
 !!! note ""
 
@@ -208,9 +216,13 @@ The possible solutions are:
     }
     ```
 
+When a stacked process executes another program, each profile in the stack must allow the exec with its own rules, and the new stack combines what each one decides.
+
+This is also why stacking works under [No New Privileges](#no-new-privileges): "current AND X" can never allow more than "current", which is exactly what `no_new_privs` requires.
+
 ## Udev rules
 
-See the **[kernel docs](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/devices.txt)** to check the major block and char numbers used in `/run/udev/data/`.
+See the **[kernel docs](https://www.kernel.org/doc/html/latest/admin-guide/devices.html)** to check the major block and char numbers used in `/run/udev/data/`.
 
 Special care must be given as sometimes udev numbers are allocated dynamically by the kernel. Therefore, the full range must be allowed:
 

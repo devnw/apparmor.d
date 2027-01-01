@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,7 +12,7 @@ include <tunables/global>
 @{exec_path} += @{lib}/command-not-found
 profile command-not-found @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
@@ -20,9 +20,8 @@ profile command-not-found @{exec_path} {
   capability dac_read_search,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/lsb_release  rPx -> lsb_release,
+  @{bin}/lsb_release  rPx,
   @{bin}/snap         rPx,
 
   @{lib}/ r,
@@ -33,8 +32,6 @@ profile command-not-found @{exec_path} {
   /var/lib/command-not-found/commands.db rwk,
 
   owner @{PROC}/@{pid}/fd/ r,
-
-  /dev/tty@{int} rw,
 
   include if exists <local/command-not-found>
 }

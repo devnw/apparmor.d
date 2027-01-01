@@ -1,0 +1,30 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+profile child-journalctl-read flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/journal-read>
+  include <abstractions/nameservice-strict>
+
+  capability sys_resource,
+
+  unix (send receive) type=stream addr=none,
+
+  @{bin}/journalctl mr,
+
+  @{pager_path}     Px -> child-pager,
+
+  @{att}/usr/** r,
+
+  /var/lib/systemd/catalog/database r,
+
+  include if exists <local/child-journalctl-read>
+}
+
+# vim:syntax=apparmor

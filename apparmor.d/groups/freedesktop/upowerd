@@ -3,17 +3,25 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,upower/}upowerd
 profile upowerd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/backlight>
+  include <abstractions/bluetooth-observe>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.bluez>
-  include <abstractions/bus/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/devices-usb>
+  include <abstractions/input>
+  include <abstractions/sys/dmi>
+  include <abstractions/sys/power-supply-charge-control>
+
+  capability net_admin,
+  capability sys_admin,
 
   network netlink raw,
 
@@ -21,43 +29,37 @@ profile upowerd @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  /etc/UPower/ r,
-  /etc/UPower/UPower.conf r,
+  /etc/UPower/{,**} r,
 
   /var/lib/upower/ r,
-  /var/lib/upower/history-*.dat{,.*} rw,
+  /var/lib/upower/** rw,
 
-  @{run}/udev/data/ r,
-  @{run}/udev/data/+acpi:* r,             # for acpi
-  @{run}/udev/data/+hid:* r,              # for HID-Compliant Keyboard
-  @{run}/udev/data/+i2c:* r,
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
+  / r,
+
+  owner /tmp/tmp@{rand8} r,
+  owner /tmp/umockdev.@{rand6}/{,**} rw,
+  owner /tmp/upower-cfg-@{word8} rw,
+  owner /tmp/upower-history-@{word8}/{,**} rw,
+
+  @{run}/udev/data/ r,                    # Lists all udev data files
+  @{run}/udev/data/+acpi:* r,             # Exposes ACPI objects (power buttons, batteries, thermal)
+  @{run}/udev/data/+hid:* r,              # For Human Interface Device (mice, controllers, drawing tablets, scanners)
+  @{run}/udev/data/+i2c:* r,              # For Inter-Integrated Circuit, low-speed peripherals (sensors, EEPROMs, etc.)
   @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
-  @{run}/udev/data/+platform:* r,
+  @{run}/udev/data/+platform:* r,         # Identifies onboard devices (laptop/board model, power controllers, thermal sensors)
+  @{run}/udev/data/+power_supply:* r,     # For power supply devices (batteries, AC adapters, USB chargers)
   @{run}/udev/data/+serio:* r,            # for serial mice
-  @{run}/udev/data/+power_supply* r,
   @{run}/udev/data/+sound:card@{int} r,   # for sound card
   @{run}/udev/data/c10:@{int} r,          # for non-serial mice, misc features
-  @{run}/udev/data/c13:@{int}  r,         # for /dev/input/*
+  @{run}/udev/data/c14:@{int} r,          # Open Sound System (OSS)
   @{run}/udev/data/c116:@{int} r,         # for ALSA
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   @{sys}/bus/hid/devices/ r,
-  @{sys}/class/input/ r,
-  @{sys}/class/leds/ r,
-  @{sys}/class/power_supply/ r,
   @{sys}/class/sound/ r,
   @{sys}/devices/ r,
-  @{sys}/devices/**/capabilities/* r,
-  @{sys}/devices/**/leds/**/brightness rw,
-  @{sys}/devices/**/leds/**/brightness_hw_changed r,
-  @{sys}/devices/**/leds/**/max_brightness r,
-  @{sys}/devices/**/power_supply/**/* r,
   @{sys}/devices/**/uevent r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-
-  /dev/input/event* r,
 
   include if exists <local/upowerd>
 }

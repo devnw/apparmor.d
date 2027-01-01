@@ -2,12 +2,12 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/systemd-cat
-profile systemd-cat @{exec_path} {
+profile systemd-cat @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/app-launcher-root>
   include <abstractions/consoles>
@@ -15,6 +15,10 @@ profile systemd-cat @{exec_path} {
   capability net_admin,
 
   @{exec_path} mr,
+
+  @{bin}/cat   ix,
+  @{bin}/echo  ix,
+  @{bin}/pwd   ix,
 
   include if exists <local/systemd-cat>
 }

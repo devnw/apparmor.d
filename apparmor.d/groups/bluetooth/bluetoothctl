@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,7 +15,11 @@ profile bluetoothctl @{exec_path} {
 
   network bluetooth raw,
 
-  #aa:dbus talk bus=system name=org.bluez label=bluetoothd
+  #aa:dbus talk bus=system name=org.bluez label="@{p_bluetoothd}"
+  dbus send bus=system path=/
+       interface=org.freedesktop.DBus.ObjectManager
+       member=GetManagedObjects
+       peer=(name=org.bluez, label=bluetoothd),
 
   @{exec_path} mr,
 

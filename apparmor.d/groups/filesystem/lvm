@@ -2,11 +2,11 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/lvm
+@{exec_path} = @{sbin}/lvm
 profile lvm @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
@@ -21,16 +21,18 @@ profile lvm @{exec_path} flags=(attach_disconnected) {
   capability sys_nice,
   capability sys_rawio,
 
-  ptrace (read),
+  ptrace read,
 
-  mqueue getattr type=posix /,
-  mqueue r type=posix /,
+  mqueue (getattr r) type=posix /,
+  mqueue (getattr r) type=posix /att/lvm/,
 
   @{exec_path} rm,
 
-  @{etc_rw}/lvm/** rwkl,
+  @{etc_rw}/lvm/** rwlk,
   /etc/multipath.conf r,
   /etc/multipath/* r,
+
+  / r,
 
   @{run}/lock/ rw,
   @{run}/lock/lvm/ rw,
@@ -39,11 +41,13 @@ profile lvm @{exec_path} flags=(attach_disconnected) {
 
   @{sys}/bus/ r,
   @{sys}/class/ r,
+  @{sys}/devices/**/uevent r,
   @{sys}/devices/virtual/bdi/**/read_ahead_kb r,
   @{sys}/devices/virtual/dmi/id/product_uuid r,
 
         @{PROC}/@{pid}/cmdline r,
         @{PROC}/@{pid}/fd/ r,
+        @{PROC}/@{pid}/task/@{tid}/comm w,
         @{PROC}/devices r,
   owner @{PROC}/@{pid}/mounts r,
 

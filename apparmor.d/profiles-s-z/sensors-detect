@@ -3,14 +3,17 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/sensors-detect
+@{exec_path} = @{sbin}/sensors-detect
 profile sensors-detect @{exec_path} {
   include <abstractions/base>
   include <abstractions/perl>
+  include <abstractions/dev/read/i2c>
+  include <abstractions/sys/dmi-full>
+  include <abstractions/sys/i2c>
 
   capability syslog,
 
@@ -25,19 +28,11 @@ profile sensors-detect @{exec_path} {
   /etc/udev/udev.conf r,
 
   @{sys}/bus/pci/devices/ r,
-  @{sys}/class/i2c-adapter/ r,
   @{sys}/devices/@{pci}/{class,vendor,device} r,
-  @{sys}/devices/@{pci}/i2c-@{int}/{,**/}name r,
   @{sys}/devices/@{pci}/modalias r,
-  @{sys}/devices/virtual/dmi/id/board_{version,vendor,name} r,
-  @{sys}/devices/virtual/dmi/id/chassis_type r,
-  @{sys}/devices/virtual/dmi/id/product_{version,name} r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
 
         @{PROC}/modules r,
   owner @{PROC}/@{pid}/mounts r,
-
-  /dev/i2c-@{int} r,
 
   profile udevadm {
     include <abstractions/base>

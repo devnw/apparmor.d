@@ -2,29 +2,33 @@
 # Copyright (C) 2020-2022 Mikhail Morfikov
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
+#aa:lint ignore=dangerous-exec
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
 
-  @{bin}/**                     PUx,
-  /opt/*/**                     PUx,
-  /usr/share/**                 PUx,
-  /usr/local/bin/**             PUx,
+  include <abstractions/path>
 
-  @{brave_path}                 Px,
-  @{chrome_path}                Px,
-  @{chromium_path}              Px,
-  @{firefox_path}               Px,
-  @{opera_path}                 Px,
-  @{thunderbird_path}           Px,
-  @{offices_path}              PUx,
+  priority=-1 @{bin}/**                 PUx,
+  priority=-1 @{lib}/**                 PUx,
+  priority=-1 /opt/*/**                 PUx,
+  priority=-1 /usr/local/bin/**         PUx,
+  priority=-1 /usr/share/**             PUx,
 
-  @{bin}/                       r,
-  /                             r,
-  /usr/                         r,
-  /usr/local/bin/               r,
+  priority=-1 owner @{user_bin_dirs}/** PUx,
 
-  @{user_bin_dirs}/             r,
-  @{user_bin_dirs}/**         PUx,
+  # Labeled programs
+  @{archive_viewers_path}   PUx,
+  @{backup_path}            PUx,
+  @{document_viewers_path}  PUx,
+  @{emails_path}            PUx,
+  @{image_viewers_path}     PUx,
+  @{offices_path}           PUx,
+  @{terminal_path}          PUx,
+  @{text_editors_path}      PUx,
+  priority=10 @{browsers_path}          Px,
+  priority=10 @{file_explorers_path}    Px,
+  priority=10 @{help_path}              Px,
+  priority=10 @{thunderbird_path}       Px,
 
   include if exists <abstractions/app-launcher-user.d>
 

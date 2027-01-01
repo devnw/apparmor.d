@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,6 +13,7 @@ profile ssh-agent @{exec_path} {
   include <abstractions/nameservice-strict>
 
   signal receive set=term peer=cockpit-bridge,
+  signal receive set=term peer=cockpit-session,
   signal receive set=term peer=gnome-keyring-daemon,
 
   @{exec_path} mr,
@@ -21,8 +22,11 @@ profile ssh-agent @{exec_path} {
   @{bin}/gpg-agent             rPx,
   @{bin}/im-launch             rPx,
 
-  owner @{HOME}/@{XDG_SSH_DIR}/ rw,
-  owner @{HOME}/@{XDG_SSH_DIR}/* r,
+  owner @{user_ssh_dirs}/ rw,
+  owner @{user_ssh_dirs}/* r,
+  owner @{user_ssh_dirs}/agent/ rw,
+  owner @{user_ssh_dirs}/agent/* rw,
+
   owner @{HOME}/.xsession-errors w,
   owner @{user_projects_dirs}/**/ssh/{,*} r,
 
@@ -32,9 +36,9 @@ profile ssh-agent @{exec_path} {
   owner @{run}/user/@{uid}/keyring/.ssh rw,
   owner @{run}/user/@{uid}/openssh_agent rw,
   owner @{run}/user/@{uid}/ssh-agent.@{rand6} w,
-  owner @{run}/user/@{uid}/gcr/.ssh w,
+  owner @{run}/user/@{uid}/gcr/.ssh rw,
 
-  /dev/tty@{int} rw,
+  /dev/tty@{u8} rw,
   /dev/tty rw,
 
   include if exists <local/ssh-agent>

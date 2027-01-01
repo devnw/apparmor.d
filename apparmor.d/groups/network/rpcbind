@@ -1,16 +1,34 @@
 # apparmor.d - Full set of apparmor profiles
 # Copyright (C) 2023 Jeroen Rijken
+# Copyright (C) 2025 Jose Maldonado
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/rpcbind
+@{exec_path} = @{sbin}/rpcbind
 profile rpcbind @{exec_path} flags=(complain) {
   include <abstractions/base>
+  include <abstractions/hosts_access>
+  include <abstractions/nameservice-strict>
+
+  capability setgid,
+  capability setuid,
+
+  network inet dgram,
+  network inet6 dgram,
+  network inet stream,
+  network inet6 stream,
+  network netlink raw,
 
   @{exec_path} rm,
+
+  /etc/netconfig r,
+
+  @{run}/rpcbind.lock rwlk,
+  @{run}/rpcbind.sock rw,
+  @{run}/rpcbind/*.xdr rwlk,
 
   include if exists <local/rpcbind>
 }

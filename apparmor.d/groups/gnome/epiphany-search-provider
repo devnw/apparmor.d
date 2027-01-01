@@ -2,26 +2,35 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
+@{path} = /org/gnome/Epiphany
+@{domain} = org.gnome.Epiphany.SearchProvider
+
 @{exec_path} = @{lib}/epiphany-search-provider
-profile epiphany-search-provider @{exec_path} {
+profile epiphany-search-provider @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus/session/org.freedesktop.portal.Session>
+  include <abstractions/bus/system/org.freedesktop.RealtimeKit1>
   include <abstractions/dconf-write>
   include <abstractions/enchant>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/http>
+  include <abstractions/network/out/https>
   include <abstractions/p11-kit>
+  include <abstractions/power-profiles>
+  include <abstractions/search-provider>
+  include <abstractions/secrets-service>
   include <abstractions/ssl_certs>
 
-  network inet dgram,
-  network inet6 dgram,
-  network inet stream,
-  network inet6 stream,
-  network netlink raw,
+  #aa:dbus own bus=session name=org.gnome.Epiphany.SearchProvider
 
   @{exec_path} mr,
 
@@ -29,6 +38,7 @@ profile epiphany-search-provider @{exec_path} {
   @{lib}/{,@{multiarch}/}webkit{2,}gtk-*/WebKitWebProcess rix,
 
   owner @{user_cache_dirs}/epiphany/{,**} rwk,
+  owner @{user_config_dirs}/epiphany/{,**} rw,
   owner @{user_share_dirs}/epiphany/{,**} rwk,
 
   owner @{tmp}/ContentRuleList-@{rand6} rw,
@@ -42,8 +52,6 @@ profile epiphany-search-provider @{exec_path} {
 
         @{PROC}/driver/nvidia/params r,
         @{PROC}/modules r,
-        @{PROC}/sys/dev/i915/perf_stream_paranoid r,
-        @{PROC}/sys/net/ipv6/conf/all/disable_ipv6 r,
         @{PROC}/zoneinfo r,
   owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/cmdline r,

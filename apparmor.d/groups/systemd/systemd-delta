@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,11 +10,12 @@ include <tunables/global>
 profile systemd-delta @{exec_path} {
   include <abstractions/base>
 
-  signal (send) peer=child-pager,
+  signal send peer=child-pager,
 
   @{exec_path} mr,
 
-  @{bin}/less  rPx -> child-pager,
+  @{bin}/diff              ix,
+  @{pager_path}           rPx -> child-pager,
 
   /etc/binfmt.d/{,**} r,
   /etc/modprobe.d/{,**} r,

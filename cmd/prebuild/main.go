@@ -5,85 +5,89 @@
 package main
 
 import (
-	"github.com/roddhjav/apparmor.d/pkg/prebuild"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild/builder"
+	"github.com/roddhjav/apparmor.d/pkg/builder"
+	"github.com/roddhjav/apparmor.d/pkg/configure"
+	"github.com/roddhjav/apparmor.d/pkg/paths"
 	"github.com/roddhjav/apparmor.d/pkg/prebuild/cli"
-	"github.com/roddhjav/apparmor.d/pkg/prebuild/prepare"
+	"github.com/roddhjav/apparmor.d/pkg/runtime"
+	"github.com/roddhjav/apparmor.d/pkg/tasks"
 )
 
 // Cli arguments have priority over the settings entered here
-func init() {
+func configInit() *tasks.TaskConfig {
+	c := tasks.NewTaskConfig(cli.GetPrebuildRoot())
+
 	// Define the default ABI
-	prebuild.ABI = 4
+	c.ABI = 4
 
 	// Define the default version
-	prebuild.Version = 4.0
+	c.Version = 5.0
 
-	// Define the tasks applied by default
-	prepare.Register(
-		"synchronise",     // Initialize a new clean apparmor.d build directory
-		"ignore",          // Ignore profiles and files from dist/ignore
-		"merge",           // Merge profiles (from group/, profiles-*-*/) to a unified apparmor.d directory
-		"configure",       // Set distribution specificities
-		"setflags",        // Set flags as definied in dist/flags
-		"overwrite",       // Overwrite dummy upstream profiles
-		"systemd-default", // Set systemd unit drop in files for dbus profiles
-	)
+	// Matrix of ABI/Apparmor version to integrate with
+	switch tasks.Distribution {
+	case "opensuse":
+		c.ABI = 4
+		c.Version = 5.0
 
-	// Build tasks applied by default
-	builder.Register(
-		"userspace", // Resolve variable in profile attachments
-		"hotfix",    // Temporary fix for #74, #80 & #235
-	)
-
-	// Compatibility with AppArmor 3
-	switch prebuild.Distribution {
 	case "arch":
 
 	case "ubuntu":
-		switch prebuild.Release["VERSION_CODENAME"] {
-		case "jammy":
-			prebuild.ABI = 3
-			prebuild.Version = 3.0
-		case "noble", "oracular":
-			prebuild.ABI = 4
-			prebuild.Version = 4.0
-		case "plucky":
-			prebuild.ABI = 4
-			prebuild.Version = 4.1
+		switch tasks.Release["VERSION_CODENAME"] {
+		case "resolute":
+			c.ABI = 4
+			c.Version = 5.0
+		default:
+			panic("Unsupported Ubuntu version: " + tasks.Release["VERSION_CODENAME"])
 		}
 
 	case "debian":
-		switch prebuild.Release["VERSION_CODENAME"] {
-		case "bullseye", "bookworm":
-			prebuild.ABI = 3
-			prebuild.Version = 3.0
-		case "trixie", "sid":
-			prebuild.ABI = 4
-			prebuild.Version = 4.1
+		switch tasks.Release["VERSION_CODENAME"] {
+		case "trixie":
+			c.ABI = 4
+			c.Version = 4.1
+		case "forky":
+			c.ABI = 5
+			c.Version = 5.0
+		default:
+			panic("Unsupported Debian version: " + tasks.Release["VERSION_CODENAME"])
 		}
 
-	case "whonix":
-		prebuild.ABI = 3
-		prebuild.Version = 3.0
-
-		// Hide rewrittem Whonix profiles
-		prebuild.Hide += `/etc/apparmor.d/abstractions/base.d/kicksecure
-		/etc/apparmor.d/home.tor-browser.firefox
-		/etc/apparmor.d/tunables/homsanitycheck
-		/etc/apparmor.d/usr.bin.url_e.d/anondist
-		/etc/apparmor.d/tunables/home.d/live-mode
-		/etc/apparmor.d/tunables/home.d/qubes-whonix-anondist
-		/etc/apparmor.d/usr.bin.hexchat
-		/etc/apparmor.d/usr.bin.sdwdate
-		/etc/apparmor.d/usr.bin.systemcheck
-		/etc/apparmor.d/usr.bin.timeto_unixtime
-		/etc/apparmor.d/whonix-firewall
-		`
 	}
+	return c
 }
 
 func main() {
-	cli.Configure()
-	cli.Prebuild()
+	cli.ParseFlags()
+	c := configInit()
+	r := runtime.NewRunners(c)
+
+	// Add default configure tasks
+	r.Configures.
+		// Initialize a new clean apparmor.d build directory
+		Add(configure.NewSynchronise(
+			[]*paths.Path{paths.New("apparmor.d"), paths.New("share")},
+		)).
+
+		// Ignore profiles and files from dist/ignore
+		Add(configure.NewIgnore()).
+
+		// Set distribution specificities
+		Add(NewConfigure()).
+
+		// Set systemd unit drop in files for dbus profiles
+		Add(configure.NewSystemdDefault())
+
+	// Default build tasks
+	r.Builders.
+		// Resolve variable in profile attachments
+		Add(builder.NewUserspace()).
+
+		// Temporary fix for #74, #80 & #235
+		Add(builder.NewHotFix()).
+
+		// Use base-strict as base abstraction
+		Add(builder.NewBaseStrict())
+
+	r = cli.Configure(r)
+	cli.Prebuild(r)
 }

@@ -2,15 +2,19 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/passimd
 profile passimd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/avahi-observe>
   include <abstractions/bus-system>
+  include <abstractions/bus/system/org.freedesktop.Avahi.EntryGroup>
+  include <abstractions/mime>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
 
   capability dac_read_search,
 
@@ -18,7 +22,7 @@ profile passimd @{exec_path} flags=(attach_disconnected) {
   network inet6 stream,
   network netlink raw,
 
-  #aa:dbus own bus=system name=org.freedesktop.Passim
+  #aa:dbus own bus=system name=org.freedesktop.Passim path=/
 
   @{exec_path} mr,
 
@@ -27,7 +31,7 @@ profile passimd @{exec_path} flags=(attach_disconnected) {
   /etc/passim.conf r,
 
   owner /var/lib/passim/{,**} rw,
-  owner /var/log/passim/* rw,
+  owner @{log}/passim/* rw,
 
   @{PROC}/@{pid}/cmdline r,
 

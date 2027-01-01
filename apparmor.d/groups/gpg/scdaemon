@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,10 +12,11 @@ profile scdaemon @{exec_path} {
   include <abstractions/base>
   include <abstractions/devices-usb>
   include <abstractions/nameservice-strict>
+  include <abstractions/pcscd>
 
   network netlink raw,
 
-  signal (send) peer=gpg-agent,
+  signal send peer=gpg-agent,
   signal send set=usr2 peer=unconfined,
 
   @{exec_path} mr,
@@ -24,20 +25,28 @@ profile scdaemon @{exec_path} {
   owner /etc/pacman.d/gnupg/scdaemon.conf r,
   owner /etc/pacman.d/gnupg/S.scdaemon rw,
 
-  owner @{HOME}/@{XDG_GPG_DIR}/scdaemon.conf r,
-  owner @{HOME}/@{XDG_GPG_DIR}common.conf r,
-  owner @{HOME}/@{XDG_GPG_DIR}/reader_@{int}.status rw,
+  / r,
+
+  #aa:only zypper
+  /var/tmp/zypp.@{rand6}/PublicKey/S.scdaemon w,
+  /var/tmp/zypp.@{rand6}/zypp-general-kr@{rand6}/S.scdaemon w,
+  /var/tmp/zypp.@{rand6}/zypp-trusted-*/S.scdaemon w,
+  /var/tmp/zypp.tmp/zypp.@{rand6}/PublicKey/S.scdaemon w,
+  /var/tmp/zypp.tmp/zypp.@{rand6}/zypp-general-kr@{rand6}/S.scdaemon w,
+  /var/tmp/zypp.tmp/zypp.@{rand6}/zypp-trusted-*/S.scdaemon w,
+
+  owner @{user_gpg_dirs}/common.conf r,
+  owner @{user_gpg_dirs}/log-socket rw,
+  owner @{user_gpg_dirs}/reader_@{int}.status rw,
+  owner @{user_gpg_dirs}/scdaemon.conf r,
 
   owner @{run}/user/@{uid}/gnupg/S.scdaemon rw,
   owner @{run}/user/@{uid}/gnupg/d.@{rand}/S.scdaemon rw,
 
-  owner /var/tmp/zypp.*/PublicKey/S.scdaemon w,
-  owner /var/tmp/zypp.*/zypp-general-kr*/S.scdaemon w,
-  owner /var/tmp/zypp.*/zypp-trusted-*/S.scdaemon w,
+  # comm=pipe-connection ????
+  @{sys}/devices/**/uevent r,
 
   @{PROC}/@{pid}/task/@{tid}/comm rw,
-
-  @{sys}/devices/@{pci}/bConfigurationValue r,
 
   include if exists <local/scdaemon>
 }

@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,20 +18,22 @@ profile gdm-generate-config @{exec_path} {
   capability setgid,
   capability setuid,
 
+  # ptrace read,
+
   @{exec_path} mr,
 
   @{sh_path}         rix,
   @{bin}/dconf       rix,
   @{bin}/install     rix,
-  @{bin}/pgrep       rix,
-  @{bin}/pkill       rix,
+  @{bin}/pgrep       rCx -> &pgrep,
+  @{bin}/pkill       rCx -> &pgrep,
   @{bin}/setpriv     rix,
   @{bin}/setsid      rix,
 
   /etc/gdm{3,}/* r,
   /usr/share/gdm{3,}/{,**} r,
 
-        /var/lib/ r,
+        /var/lib/ rw,
         @{GDM_HOME}/ rw,
   owner @{GDM_HOME}/greeter-dconf-defaults rw,
   owner @{GDM_HOME}/greeter-dconf-defaults.@{rand6} rw,
@@ -40,11 +42,22 @@ profile gdm-generate-config @{exec_path} {
   @{sys}/devices/system/node/node@{int}/meminfo r,
 
   @{PROC}/ r,
-  @{PROC}/@{pid}/cgroup r,
-  @{PROC}/@{pid}/cmdline r,
-  @{PROC}/@{pid}/stat r,
+  @{PROC}/@{pid}/ r,
+  @{PROC}/@{pids}/cgroup r,
+  @{PROC}/@{pids}/cmdline r,
+  @{PROC}/@{pids}/stat r,
+  @{PROC}/@{pids}/status r,
   @{PROC}/tty/drivers r,
   @{PROC}/uptime r,
+
+  profile pgrep {
+    include <abstractions/base>
+    include <abstractions/app/pgrep>
+
+    @{bin}/pkill mr,
+
+    include if exists <local/gdm-generate-config_pgrep>
+  }
 
   include if exists <local/gdm-generate-config>
 }

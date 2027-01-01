@@ -3,11 +3,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/ip
+@{exec_path} = @{sbin}/ip @{bin}/ip #aa:lint ignore=sbin
 profile ip @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -17,25 +17,33 @@ profile ip @{exec_path} flags=(attach_disconnected) {
   capability net_admin,
   capability sys_admin,
   capability sys_module,
+  capability sys_ptrace,
 
   network netlink raw,
 
-  mount fstype=sysfs                                -> /sys/,
+  mount fstype=sysfs                                -> @{sys},
   mount options=(rw bind)                         / -> @{run}/netns/*,
   mount options=(rw rbind)            @{run}/netns/ -> @{run}/netns/,
   mount options=(rw, bind)                  @{att}/ ->  @{run}/netns/*,
   mount options=(rw, bind) /etc/netns/*/resolv.conf -> /etc/resolv.conf,
   mount options=(rw, rshared)                       -> @{run}/netns/,
-  mount options=(rw, rslave)                        -> /,
+  mount options=(rw, make-rslave)                      /,
 
   umount @{run}/netns/*,
-  umount /sys/,
+  umount @{sys},
+
+  ptrace read,
 
   @{exec_path} mrix,
 
   # To run command with 'ip netns exec'
-  @{shells_path} rUx,
-  @{bin}/sudo    rPx,
+  @{shells_path}       rUx,
+  @{bin}/sudo          rPx,
+  @{bin}/taskset       rPUx,
+
+  @{bin}/firewall-cmd  rPx,
+  @{sbin}/firewalld    rPx,
+  @{sbin}/nft          rPx,
 
   @{att}/ r,
 
@@ -48,12 +56,13 @@ profile ip @{exec_path} flags=(attach_disconnected) {
         @{run}/netns/* rw,
   owner @{run}/netns/ rwk,
 
+        @{PROC}/ r,
   owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/net/dev_mcast r,
   owner @{PROC}/@{pid}/net/igmp{,6} r,
   owner @{PROC}/sys/net/ipv{4,6}/route/flush w,
 
-  /dev/tty@{int} rw,
+  /dev/net/tun rw,
 
   include if exists <local/ip>
 }

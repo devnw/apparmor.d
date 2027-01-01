@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -23,11 +23,12 @@ profile update-alternatives @{exec_path} {
   /usr/** rw,
 
   /etc/**.dpkg-tmp rw,
+  /etc/pam.d/gdm-smartcard w,
   /etc/alternatives/* rw,
 
   /var/lib/dpkg/alternatives/ r,
   /var/lib/dpkg/alternatives/* rw,
-  /var/log/alternatives.log w,
+  @{log}/alternatives.log w,
 
   owner /var/lib/alternatives/ r,
   owner /var/lib/alternatives/* rw,

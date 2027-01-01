@@ -2,17 +2,32 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/kwin_wayland_wrapper
 profile kwin_wayland_wrapper @{exec_path} {
   include <abstractions/base>
-  include <abstractions/wayland>
+  include <abstractions/bus-session>
+  include <abstractions/wayland-compositor>
+  include <abstractions/wayland-strict>
+  include <abstractions/X-server>
   include <abstractions/X-strict>
 
   signal (send) set=(term, kill) peer=kwin_wayland,
+
+  #aa:dbus own bus=session name=org.kde.KWinWrapper
+
+  dbus send bus=session path=/org/freedesktop/DBus
+      interface=org.freedesktop.DBus
+      member=UpdateActivationEnvironment
+      peer=(name=org.freedesktop.DBus, label="@{p_dbus_session}"),
+
+  dbus send bus=session path=/org/freedesktop/systemd1
+      interface=org.freedesktop.systemd1.Manager
+      member=SetEnvironment
+      peer=(name=org.freedesktop.systemd1, label="@{p_systemd_user}"),
 
   @{exec_path} mr,
 
@@ -20,6 +35,8 @@ profile kwin_wayland_wrapper @{exec_path} {
 
   owner @{run}/user/@{uid}/#@{int} rw,
   owner @{run}/user/@{uid}/xauth_@{rand6} w,
+
+  /dev/tty r,
 
   include if exists <local/kwin_wayland_wrapper>
 }

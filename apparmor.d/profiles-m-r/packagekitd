@@ -2,28 +2,31 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/packagekitd
 profile packagekitd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/apt> #aa:only apt
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1>
-  include <abstractions/bus/org.freedesktop.NetworkManager>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
-  include <abstractions/common/apt> #aa:only apt
+  include <abstractions/bus/system/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
+  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
   include <abstractions/ssl_certs>
 
   capability chown,
   capability dac_override,
   capability dac_read_search,
   capability fowner,
+  capability fsetid,
   capability kill,
   capability mknod,
   capability net_admin,
+  capability setfcap,
   capability setgid,
   capability setuid,
   capability sys_chroot,
@@ -38,59 +41,98 @@ profile packagekitd @{exec_path} flags=(attach_disconnected) {
   signal send set=int peer=apt-methods-*,
   signal send set=term peer=systemd-inhibit,
 
-  #aa:dbus own bus=system name=org.freedesktop.PackageKit
+  unix type=stream addr=@@{hex}/bus/PK-Backend/system,
+
+  #aa:dbus own bus=system name=org.freedesktop.PackageKit path=/**
+
+  dbus send bus=system path=/org/freedesktop/PackageKit
+       interface=org.freedesktop.DBus.Introspectable
+       member=Introspect
+       peer=(name=org.freedesktop.PackageKit, label="@{p_packagekitd}"),
+  dbus send bus=system path=/org/freedesktop/PackageKit
+       interface=org.freedesktop.PackageKit
+       member=StateHasChanged
+       peer=(name=org.freedesktop.PackageKit, label="@{p_packagekitd}"),
 
   @{exec_path} mr,
 
-  @{bin}/gpg{,2}  rCx -> gpg,
-  @{bin}/gpgconf  rCx -> gpg,
-  @{bin}/gpgsm    rCx -> gpg,
+  @{bin}/gpg{,2}         Cx -> gpg,
+  @{bin}/gpgconf         Cx -> gpg,
+  @{bin}/gpgsm           Cx -> gpg,
 
   @{sh_path}            rix,
   @{bin}/cp             rix,
   @{bin}/echo           rix,
+  @{bin}/env            rix,
   @{bin}/gdbus          rix,
   @{bin}/gzip           rix,
-  @{bin}/ischroot       rix,
-  @{bin}/ldconfig       rix,
+  @{bin}/id             rix,
+  @{sbin}/ldconfig      rix, # TODO: rCx
   @{bin}/repo2solv      rix,
   @{bin}/tar            rix,
   @{bin}/test           rix,
   @{bin}/touch          rix,
 
-  @{bin}/appstreamcli                rPx,
-  @{bin}/arch-audit                  rPx, #aa:only arch
-  @{bin}/dpkg                        rPx -> child-dpkg, #aa:only apt
-  @{bin}/fc-cache                    rPx,
-  @{bin}/glib-compile-schemas        rPx,
-  @{bin}/install-info                rPx,
-  @{bin}/rpm                        rPUx, #aa:only opensuse
-  @{bin}/rpmdb2solv                 rPUx, #aa:only opensuse
-  @{bin}/systemd-inhibit             rPx,
-  @{bin}/update-desktop-database     rPx,
-  @{lib}/apt/methods/*               rPx, #aa:only apt
-  @{lib}/cnf-update-db               rPx,
-  @{lib}/update-notifier/update-motd-updates-available  rPx,
-  @{lib}/zypp/plugins/appdata/InstallAppdata rPUx, # TODO: write the profile
-  /usr/share/libalpm/scripts/*       rPx,
+  @{bin}/appstreamcli                Px,
+  @{bin}/fc-cache                    Px,
+  @{bin}/glib-compile-schemas        Px,
+  @{bin}/install-info                Px,
+  @{bin}/ischroot                    Px,
+  @{bin}/systemctl                   Cx -> systemctl,
+  @{bin}/systemd-inhibit             Px,
+  @{bin}/update-desktop-database     Px,
+  @{bin}/update-mime-database        Px,
+  @{lib}/cnf-update-db               Px,
 
+  #aa:only pacman
+  @{bin}/aa-install                  Px,
+  @{bin}/arch-audit                  Px,
+  @{bin}/{,e}grep                    rix,
+  @{bin}/pacman-key                  Px,
+  @{sbin}/setcap                     rix,
+  @{bin}/vercmp                      rix,
+  @{lib}/vlc/vlc-cache-gen           Px,
+  /usr/share/libalpm/scripts/*       Px,
+
+  #aa:only apt
+  @{bin}/apt-listchanges             Px,
+  @{bin}/dpkg                        Px,
+  @{lib}/apt/methods/*               Px,
+  @{lib}/needrestart/apt-pinvoke     Px,
+  @{sbin}/dpkg-preconfigure          Px,
+
+  #aa:only opensuse
+  @{lib}/zypp/plugins/appdata/InstallAppdata PUx, # TODO: write the profile
+  @{bin}/rpm                         PUx,
+  @{bin}/rpmdb2solv                  PUx,
+
+  #aa:only ubuntu
+  @{bin}/apt_hook_ubuntu_virt PUx,
+  @{lib}/update-notifier/update-motd-updates-available  Px,
+
+  #aa:lint ignore=too-wide
   # Install/update packages
-  / r,
   /*{,/} rw,
-  /boot/** rwl -> /boot/**,
-  /etc/** rwl -> /etc/**,
-  /opt/** rwl -> /opt/**,
-  /srv/** rwl -> /srv/**,
-  /usr/** rwlk -> /usr/**,
-  /var/** rwlk -> /var/**,
+  @{efi}/** rwl,
+  /etc/** rwl,
+  /opt/** rwl,
+  /srv/** rwl,
+  /usr/** rwlk,
+  /var/** rwlk,
 
-        /tmp/apt-changelog-@{rand6}/ w,
-        /tmp/apt-changelog-@{rand6}/*.changelog rw,
-  owner @{tmp}/alpm_*/{,**} rw,
-  owner @{tmp}/apt-changelog-@{rand6}/.apt-acquire-privs-test.@{rand6} rw,
   owner @{tmp}/packagekit* rw,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  #aa:only arch
+  owner @{tmp}/alpm_*/{,**} rw,
+
+  #aa:only apt
+        /tmp/apt-changelog-@{rand6}/ w,
+        /tmp/apt-changelog-@{rand6}/*.changelog rw,
+        /tmp/apt-dpkg-install-@{rand6}/ rw,
+        /tmp/apt-dpkg-install-@{rand6}/@{int}-*.deb w,
+  owner @{tmp}/apt-changelog-@{rand6}/.apt-acquire-privs-test.@{rand6} rw,
+
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   owner @{run}/systemd/users/@{uid} r,
 
@@ -112,7 +154,7 @@ profile packagekitd @{exec_path} flags=(attach_disconnected) {
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mounts r,
 
-  /dev/tty rw,
+  /dev/ptmx rw,
 
   profile gpg {
     include <abstractions/base>
@@ -128,25 +170,32 @@ profile packagekitd @{exec_path} flags=(attach_disconnected) {
     @{bin}/scdaemon  rix,
     @{lib}/{,gnupg/}scdaemon rix,
 
-    /etc/gcrypt/hwf.deny r,
-
-    @{HOME}/@{XDG_GPG_DIR}/*.conf r,
+    @{user_gpg_dirs}/*.conf r,
 
     #aa:only arch
     owner /etc/pacman.d/gnupg/ r,
-    owner /etc/pacman.d/gnupg/** rwkl -> /tmp/pacman.d/gnupg/**,
+    owner /etc/pacman.d/gnupg/** rwlk -> /etc/pacman.d/gnupg/**,
 
     #aa:only opensuse
     owner /var/tmp/zypp.*/*/ r,
-    owner /var/tmp/zypp.*/*/** rwkl -> /var/tmp/zypp.*/zypp-trusted-*/**,
+    owner /var/tmp/zypp.*/*/** rwlk -> /var/tmp/zypp.*/*/**,
 
     owner @{run}/user/@{uid}/gnupg/ r,
-    owner @{run}/user/@{uid}/gnupg/ rwkl -> @{run}/user/@{uid}/gnupg/**,
+    owner @{run}/user/@{uid}/gnupg/ rwlk -> @{run}/user/@{uid}/gnupg/**,
 
     owner @{PROC}/@{pid}/fd/ r,
     owner @{PROC}/@{pid}/task/@{tid}/comm rw,
 
     include if exists <local/packagekitd_gpg>
+  }
+
+  profile systemctl {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+
+    capability net_admin,
+
+    include if exists <local/packagekitd_systemctl>
   }
 
   include if exists <local/packagekitd>

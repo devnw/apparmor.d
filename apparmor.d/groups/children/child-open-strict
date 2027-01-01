@@ -4,10 +4,10 @@
 
 # This profile is designed to be used in a child profile to limit what
 # confined application can invoke via open helper.
+#
+# This version of `child-open` only allows to open browsers & folders.
 
-# This version of child-open only allow to open browsers & folders.
-
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,8 +15,12 @@ profile child-open-strict flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
   include <abstractions/app/open>
 
-  @{browsers_path}               Px,
-  @{file_explorers_path}         Px,
+  @{browsers_path}              Px,
+  @{file_explorers_path}        Px,
+  @{bin}/snap                   Px,
+  @{bin}/flatpak                Px,
+
+  @{lib}/@{multiarch}/glib-@{version}/gio-launch-desktop mrix,
 
   include if exists <usr/child-open-strict.d>
   include if exists <local/child-open-strict>

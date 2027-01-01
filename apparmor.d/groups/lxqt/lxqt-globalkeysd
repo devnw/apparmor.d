@@ -3,14 +3,13 @@
 # Copyright (C) 2024 Besanon  <m231009ts@mailfence.com>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/lxqt-globalkeysd
-profile lxqt-globalkeysd @{exec_path} {
+profile lxqt-globalkeysd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
   include <abstractions/lxqt>
   include <abstractions/nameservice-strict>
 
@@ -21,8 +20,6 @@ profile lxqt-globalkeysd @{exec_path} {
   @{bin}/lxqt-config-brightness rPx,
 
   /usr/share/lxqt/globalkeyshortcuts.conf rw,
-
-  /var/lib/dbus/machine-id r,
 
   owner @{user_config_dirs}/lxqt/ r,
   owner @{user_config_dirs}/lxqt/globalkeyshortcuts.conf.lock wrk,

@@ -2,20 +2,22 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/archlinux-java
 profile archlinux-java @{exec_path} {
   include <abstractions/base>
+  include <abstractions/cgroup-limits>
+  include <abstractions/consoles>
 
   capability dac_read_search,
 
   @{exec_path} mr,
 
+  @{sh_path}       rix,
   @{bin}/basename  rix,
-  @{bin}/bash      rix,
   @{bin}/dirname   rix,
   @{bin}/find      rix,
   @{bin}/id        rix,
@@ -26,8 +28,6 @@ profile archlinux-java @{exec_path} {
 
   @{lib}/jvm/default w,
   @{lib}/jvm/default-runtime w,
-
-  /dev/tty rw,
 
   # Inherit Silencer
   deny network inet6 stream,

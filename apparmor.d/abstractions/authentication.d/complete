@@ -5,12 +5,15 @@
   @{bin}/pam-tmpdir-helper rPx,
   @{lib}/pam-tmpdir/pam-tmpdir-helper rPx,
 
-  #aa:only abi3
-  @{bin}/unix_chkpwd rPx,
+  #aa:only abi==3
+  @{sbin}/unix_chkpwd rPx,
 
-  #aa:only whonix
-  @{lib}/security-misc/pam-abort-on-locked-password  rPx,
-  @{lib}/security-misc/pam-info                      rPx,
-  @{lib}/security-misc/pam_faillock_not_if_x         rPx,
+  # pam_limit
+  @{etc_ro}/security/limits.conf r,
+
+  # pam_env
+  @{etc_ro}/security/pam_env.conf r,
+  @{etc_ro}/security/pam_env.conf.d/ r,
+  @{etc_ro}/security/pam_env.conf.d/{,*.conf} r,
 
 # vim:syntax=apparmor

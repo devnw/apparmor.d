@@ -3,23 +3,21 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/keepassxc
 profile keepassxc @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/devices-usb>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-compose-cache-write>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-compose-cache-write>
+  include <abstractions/qt-settings-write>
   include <abstractions/ssl_certs>
   include <abstractions/user-download-strict>
 
@@ -34,6 +32,7 @@ profile keepassxc @{exec_path} {
 
   # Allowed apps to open
   @{bin}/geany           rPUx,
+  @{bin}/wl-copy         rPx,
   @{lib}/firefox/firefox rPx,
   @{open_path}           rPx -> child-open,
 
@@ -45,8 +44,8 @@ profile keepassxc @{exec_path} {
 
   owner @{HOME}/ r,
   owner @{HOME}/.mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json rw,
-  owner @{HOME}/@{XDG_SSH_DIR}/ r,
-  owner @{HOME}/@{XDG_SSH_DIR}/* r,
+  owner @{user_ssh_dirs}/ r,
+  owner @{user_ssh_dirs}/* r,
 
   owner @{user_passwordstore_dirs}/ r,
   owner @{user_passwordstore_dirs}/*.csv rw,
@@ -60,11 +59,11 @@ profile keepassxc @{exec_path} {
 
   # Database locations
   owner @{user_cache_dirs}/keepassxc/ rw,
-  owner @{user_cache_dirs}/keepassxc/* rwkl -> @{user_cache_dirs}/keepassxc/#@{int},
+  owner @{user_cache_dirs}/keepassxc/* rwlk -> @{user_cache_dirs}/keepassxc/#@{int},
   owner @{user_config_dirs}/keepassxc/ rw,
-  owner @{user_config_dirs}/keepassxc/* rwkl -> @{user_config_dirs}/keepassxc/#@{int},
+  owner @{user_config_dirs}/keepassxc/* rwlk -> @{user_config_dirs}/keepassxc/#@{int},
   owner @{user_share_dirs}/keepassxc/ rw,
-  owner @{user_share_dirs}/keepassxc/* rwkl -> @{user_share_dirs}/keepassxc/#@{int},
+  owner @{user_share_dirs}/keepassxc/* rwlk -> @{user_share_dirs}/keepassxc/#@{int},
 
   owner @{tmp}/.[a-zA-Z]*/{,s} rw,
   owner @{tmp}/*.*.gpgkey rwl -> /tmp/#@{int},
@@ -76,17 +75,18 @@ profile keepassxc @{exec_path} {
   owner @{tmp}/keepassxc.socket rw,
   owner @{tmp}/runtime-user/ w,
 
-  owner @{run}/user/@{pid}/app/ w,
-  owner @{run}/user/@{pid}/app/org.keepassxc.KeePassXC/{,**} rw,
   owner @{run}/user/@{uid}/.[a-zA-Z]*/{,s} rw,
+  owner @{run}/user/@{uid}/app/ w,
+  owner @{run}/user/@{uid}/app/org.keepassxc.KeePassXC/{,**} rw,
   owner @{run}/user/@{uid}/kpxc_server rw,
   owner @{run}/user/@{uid}/org.keepassxc.KeePassXC.BrowserServer w,
   owner @{run}/user/@{uid}/org.keepassxc.KeePassXC/ w,
 
+  @{sys}/devices/@{pci_bus}/uevent r,
+
         @{PROC}/@{pid}/comm r,
         @{PROC}/@{pid}/stat r,
         @{PROC}/modules r,
-        @{PROC}/sys/kernel/random/boot_id r,
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
@@ -94,7 +94,7 @@ profile keepassxc @{exec_path} {
         /dev/shm/#@{int} rw,
         /dev/tty rw,
         /dev/urandom w,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   # Silencer
   deny @{user_share_dirs}/gvfs-metadata/* r,

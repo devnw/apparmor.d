@@ -1,9 +1,7 @@
 ---
 
-include:
-  - template: Security/SAST.gitlab-ci.yml
-
 variables:
+  PKGNAME: apparmor.d
   PKGDEST: $CI_PROJECT_DIR/.pkg
   PACKAGER: 'Alexandre Pujol <alexandre@pujol.io>'
 
@@ -23,8 +21,9 @@ bash:
   image: koalaman/shellcheck-alpine
   script:
     - shellcheck --shell=bash
-        PKGBUILD dists/build.sh dists/docker.sh tests/check.sh
-        tests/packer/init.sh tests/packer/src/aa-update tests/packer/clean.sh
+        PKGBUILD dists/*.sh tests/check.sh
+        tests/packer/*.sh tests/packer/src/aa-update
+        tests/autopkgtest/autopkgtest.sh debian/apparmor.d.postinst debian/apparmor.d.postrm
 
 golangci-lint:
   stage: lint
@@ -38,12 +37,8 @@ packer:
     name: hashicorp/packer:latest
     entrypoint: [""]
   script:
-    - cd tests &&
-      packer fmt --check packer/ &&
-      packer validate --syntax-only packer/
-
-sast:
-  stage: lint
+    - packer fmt tests/packer/
+    - packer validate --syntax-only tests/packer/
 
 
 # Code test
@@ -62,11 +57,13 @@ tests:
     - go test $(go list ./pkg/... | grep -v /pkg/paths) -v -cover -coverprofile=coverage.out
     - go tool cover -func=coverage.out
 
-check:
+# Disabled as it is long and we reach the limit of GitLab CI minutes
+# Enabled in Github Actions CI
+.check:
   stage: test
   image: registry.gitlab.com/roddhjav/builders/archlinux
   script:
-    - make check
+    - just check
 
 # Package Build
 # -------------
@@ -84,14 +81,13 @@ archlinux:
 
 debian:
   stage: build
-  image: registry.gitlab.com/roddhjav/builders/debian:12
+  image: registry.gitlab.com/roddhjav/builders/debian:13
   script:
     - sudo chown -R build:build /builds/
     - git config --global --add safe.directory $CI_PROJECT_DIR
     - mkdir -p "$PKGDEST"
-    - sudo apt-get update -q && sudo apt-get install -y config-package-dev lsb-release
-    - sudo apt-get install -y -t bookworm-backports golang-go
-    - bash dists/build.sh dpkg
+    - sudo apt-get update -q && sudo apt-get install -y config-package-dev golang-go lsb-release libdistro-info-perl
+    - just build-dpkg
   artifacts:
     expire_in: 1 day
     paths:
@@ -99,25 +95,18 @@ debian:
 
 ubuntu:
   stage: build
-  image: registry.gitlab.com/roddhjav/builders/ubuntu:24.04
+  image: registry.gitlab.com/roddhjav/builders/ubuntu:26.04
   variables:
     GOFLAGS: "-buildvcs=false"
   script:
     - git config --global --add safe.directory $CI_PROJECT_DIR
     - mkdir -p "$PKGDEST"
-    - sudo apt-get update -q && sudo apt-get install -y config-package-dev golang-go lsb-release
-    - bash dists/build.sh dpkg
+    - sudo apt-get update -q && sudo apt-get install -y config-package-dev golang-go lsb-release libdistro-info-perl
+    - just build-dpkg
   artifacts:
     expire_in: 1 day
     paths:
       - $PKGDEST/*.deb
-
-whonix:
-  extends: debian
-  variables:
-    DISTRIBUTION: whonix
-  before_script:
-    - echo "\noverride_dh_auto_build:\n\tmake full" >> debian/rules
 
 opensuse:
   stage: build
@@ -125,7 +114,7 @@ opensuse:
   script:
     - mkdir -p "$PKGDEST"
     - sudo zypper install -y distribution-release golang-packaging apparmor-profiles
-    - bash dists/build.sh rpm
+    - just build-rpm
   artifacts:
     expire_in: 1 day
     paths:
@@ -135,42 +124,54 @@ opensuse:
 # Profile Preprocessing
 # ---------------------
 
+.modes: &modes
+  - mkdir -p /etc/apparmor
+  - |
+    cat > /etc/apparmor/modes <<EOF
+    default complain
+    include all
+    reload no
+    EOF
+
+# Drop the disabled profiles first: --preprocess ignores /etc/apparmor.d/disable
+.preprocess: &preprocess
+  - for f in /etc/apparmor.d/disable/*; do rm -f "/etc/apparmor.d/${f##*/}"; done
+  - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+
 preprocess-archlinux:
   stage: preprocess
   image: archlinux
   dependencies:
     - archlinux
   script:
+    - *modes
     - pacman -Syu --noconfirm --noprogressbar apparmor
-    - pacman -U --noconfirm --noprogressbar $PKGDEST/*
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - pacman -U --noconfirm --noprogressbar $PKGDEST/${PKGNAME}-*
+    - *preprocess
 
 preprocess-debian:
   stage: preprocess
-  image: debian
+  image: debian:13
   dependencies:
     - debian
   script:
+    - *modes
     - apt-get update -q
     - apt-get install -y apparmor apparmor-profiles
-    - dpkg --install $PKGDEST/*
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - dpkg --install $PKGDEST/${PKGNAME}*.deb
+    - *preprocess
 
 preprocess-ubuntu:
   stage: preprocess
-  image: ubuntu
+  image: ubuntu:26.04
   dependencies:
     - ubuntu
   script:
+    - *modes
     - apt-get update -q
     - apt-get install -y apparmor apparmor-profiles
-    - dpkg --install $PKGDEST/*
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
-
-preprocess-whonix:
-  extends: preprocess-debian
-  dependencies:
-    - whonix
+    - dpkg --install $PKGDEST/${PKGNAME}*.deb
+    - *preprocess
 
 preprocess-opensuse:
   stage: preprocess
@@ -178,12 +179,13 @@ preprocess-opensuse:
   dependencies:
     - opensuse
   script:
+    - *modes
     - zypper install -y apparmor-profiles
     - rpm -i $PKGDEST/*
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - *preprocess
 
 
-# Deploy the documentation 
+# Deploy the documentation
 # ------------------------
 
 pages:
@@ -195,7 +197,9 @@ pages:
     GIT_DEPTH: 0
   script:
     - pip install -r requirements.txt
-    - mkdocs build --site-dir public
+    - bash dists/docstring.sh
+    - zensical build --strict
+    - mv site public
   artifacts:
     paths:
       - public

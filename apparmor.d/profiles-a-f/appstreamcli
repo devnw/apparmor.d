@@ -3,18 +3,20 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/appstreamcli
-profile appstreamcli @{exec_path} flags=(complain) {
+profile appstreamcli @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
-  include <abstractions/freedesktop.org>
+  include <abstractions/desktop-files>
+  include <abstractions/mime>
   include <abstractions/nameservice-strict>
 
   capability dac_read_search,
+  capability mknod, # optional: no audit
 
   @{exec_path} mr,
 
@@ -45,7 +47,7 @@ profile appstreamcli @{exec_path} flags=(complain) {
   /var/lib/swcatalog/yaml/*_Components-*.yml.gz w,
 
         /var/cache/swcatalog/cache/{,**} rw,
-        /var/log/cron-apt/temp w,
+        @{log}/cron-apt/temp w,
   owner /var/cache/app-info/{,**} rw,
   owner /var/cache/swcatalog/{,**} rw,
 

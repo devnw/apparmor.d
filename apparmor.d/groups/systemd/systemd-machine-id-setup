@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,16 +12,18 @@ profile systemd-machine-id-setup @{exec_path} flags=(attach_disconnected) {
   include <abstractions/consoles>
 
   capability dac_override,
+  capability net_admin,
   capability setgid,
   capability setuid,
   capability sys_admin,
   capability sys_chroot,
 
-  ptrace (read),
+  ptrace read,
 
-  mount options=(rw rshared) -> /,
-  mount options=(rw rslave) -> /,
+  mount options=(rw make-rshared) /,
+  mount options=(rw make-rslave) /,
   umount /etc/machine-id,
+  umount /var/lib/dbus/machine-id,
 
   @{exec_path} mr,
 
@@ -30,12 +32,19 @@ profile systemd-machine-id-setup @{exec_path} flags=(attach_disconnected) {
   /etc/ r,
   /etc/machine-id rw,
   /var/ r,
+  /var/lib/dbus/ r,
+  /var/lib/dbus/machine-id rw,
 
+        @{PROC}/@{pid}/fdinfo/@{int} r,
+        @{PROC}/@{pid}/gid_map r,
         @{PROC}/1/environ r,
         @{PROC}/cmdline r,
         @{PROC}/sys/kernel/osrelease r,
   owner @{PROC}/@{pid}/setgroups r,
   owner @{PROC}/@{pid}/stat r,
+
+  #aa:only test
+  /tmp/c_busybox.@{rand8}/{,**} rw,
 
   include if exists <local/systemd-machine-id-setup>
 }

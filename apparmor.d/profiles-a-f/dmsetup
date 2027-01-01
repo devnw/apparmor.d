@@ -2,12 +2,12 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/dmsetup
-profile dmsetup @{exec_path} {
+@{exec_path} = @{sbin}/dmsetup
+profile dmsetup @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/disks-write>
@@ -15,8 +15,13 @@ profile dmsetup @{exec_path} {
   capability sys_admin,
 
   @{exec_path} mr,
+  @{att}@{sbin}/dmsetup r,
 
   @{PROC}/devices r,
+
+  /tmp/tmp.@{rand10}/mkinitramfs_@{rand6}/cryptroot/crypttab w, # file_inherit
+  /var/tmp/mkinitramfs_@{rand6}/cryptroot/crypttab w, # file_inherit
+
 
   include if exists <local/dmsetup>
 }

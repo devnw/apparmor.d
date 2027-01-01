@@ -6,9 +6,22 @@ package aa
 
 import (
 	"fmt"
+	"strings"
 )
 
 const DBUS Kind = "dbus"
+
+var dbusAccessBits = map[string]AccessMask{
+	"send":      1 << 0,
+	"receive":   1 << 1,
+	"bind":      1 << 2,
+	"eavesdrop": 1 << 3,
+	"r":         1 << 4,
+	"read":      1 << 5,
+	"w":         1 << 6,
+	"write":     1 << 7,
+	"rw":        1 << 8,
+}
 
 func init() {
 	requirements[DBUS] = requirement{
@@ -16,14 +29,14 @@ func init() {
 			"send", "receive", "bind", "eavesdrop", "r", "read",
 			"w", "write", "rw",
 		},
-		"bus": []string{"system", "session", "accessibility"},
+		"bus": []string{"system", "session", "accessibility", "fcitx"},
 	}
 }
 
 type Dbus struct {
 	Base
 	Qualifier
-	Access    []string
+	Access    AccessMask
 	Bus       string
 	Name      string
 	Path      string
@@ -36,6 +49,12 @@ type Dbus struct {
 func newDbus(q Qualifier, rule rule) (Rule, error) {
 	accesses, err := toAccess(DBUS, rule.GetString())
 	if err != nil {
+		return nil, err
+	}
+	if err := rule.ValidateMapKeys([]string{"bus", "name", "path", "interface", "member", "peer"}); err != nil {
+		return nil, err
+	}
+	if err := rule.GetValues("peer").ValidateMapKeys([]string{"name", "label"}); err != nil {
 		return nil, err
 	}
 	return &Dbus{
@@ -60,22 +79,47 @@ func newDbusFromLog(log map[string]string) Rule {
 	} else {
 		peerName = log["name"]
 	}
+	member, present := log["member"]
+	if !present {
+		member = log["method"]
+	}
 	return &Dbus{
 		Base:      newBaseFromLog(log),
 		Qualifier: newQualifierFromLog(log),
-		Access:    []string{log["mask"]},
+		Access:    Must(toAccess(DBUS, log["mask"])),
 		Bus:       log["bus"],
 		Name:      name,
 		Path:      log["path"],
 		Interface: log["interface"],
-		Member:    log["member"],
+		Member:    member,
 		PeerName:  peerName,
 		PeerLabel: log["peer_label"],
 	}
 }
 
+func (r *Dbus) mergeKey(b *strings.Builder) {
+	writeQualifierKey(b, r.Qualifier)
+	b.WriteString(r.Bus)
+	b.WriteByte(0)
+	b.WriteString(r.Name)
+	b.WriteByte(0)
+	b.WriteString(r.Path)
+	b.WriteByte(0)
+	b.WriteString(r.Interface)
+	b.WriteByte(0)
+	b.WriteString(r.Member)
+	b.WriteByte(0)
+	b.WriteString(r.PeerName)
+	b.WriteByte(0)
+	b.WriteString(r.PeerLabel)
+}
+
 func (r *Dbus) Kind() Kind {
 	return DBUS
+}
+
+func (r *Dbus) AccessStrings() []string {
+	return r.Access.Strings(DBUS)
 }
 
 func (r *Dbus) Constraint() Constraint {
@@ -87,15 +131,36 @@ func (r *Dbus) String() string {
 }
 
 func (r *Dbus) Validate() error {
-	if err := validateValues(r.Kind(), "access", r.Access); err != nil {
+	if err := validateAccess(r.Kind(), r.Access); err != nil {
 		return fmt.Errorf("%s: %w", r, err)
 	}
-	return validateValues(r.Kind(), "bus", []string{r.Bus})
+	if err := validateValues(r.Kind(), "bus", []string{r.Bus}); err != nil {
+		return fmt.Errorf("%s: %w", r, err)
+	}
+
+	// Bind access cannot have member, interface, or path modifiers
+	if r.Access == accessBits[DBUS]["bind"] {
+		if r.Member != "" {
+			return fmt.Errorf("dbus bind cannot have member modifier")
+		}
+		if r.Interface != "" {
+			return fmt.Errorf("dbus bind cannot have interface modifier")
+		}
+	}
+
+	// Eavesdrop access cannot have non-bus modifiers
+	if r.Access == accessBits[DBUS]["eavesdrop"] {
+		if r.Name != "" || r.Path != "" || r.Interface != "" || r.Member != "" ||
+			r.PeerName != "" || r.PeerLabel != "" {
+			return fmt.Errorf("dbus eavesdrop cannot have non-bus modifiers")
+		}
+	}
+	return nil
 }
 
 func (r *Dbus) Compare(other Rule) int {
 	o, _ := other.(*Dbus)
-	if res := compare(r.Access, o.Access); res != 0 {
+	if res := compareAccessMask(r.Access, o.Access, DBUS); res != 0 {
 		return res
 	}
 	if res := compare(r.Bus, o.Bus); res != 0 {
@@ -131,7 +196,7 @@ func (r *Dbus) Merge(other Rule) bool {
 	if r.Bus == o.Bus && r.Name == o.Name && r.Path == o.Path &&
 		r.Interface == o.Interface && r.Member == o.Member &&
 		r.PeerName == o.PeerName && r.PeerLabel == o.PeerLabel {
-		r.Access = merge(r.Kind(), "access", r.Access, o.Access)
+		r.Access |= o.Access
 		b := &r.Base
 		return b.merge(o.Base)
 	}

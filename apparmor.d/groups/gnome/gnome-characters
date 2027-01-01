@@ -2,34 +2,34 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/gnome-characters /usr/share/org.gnome.Characters/org.gnome.Characters
-profile gnome-characters @{exec_path} {
+@{domain} = org.gnome.Characters
+@{path} = /org/gnome/Characters
+
+@{exec_path} = @{bin}/gnome-characters /usr/share/@{domain}/@{domain}
+profile gnome-characters @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
   include <abstractions/common/gnome>
   include <abstractions/fontconfig-cache-read>
+  include <abstractions/gjs>
   include <abstractions/nameservice-strict>
+  include <abstractions/search-provider>
 
-  #aa:dbus own bus=session name=org.gnome.Characters interface+=org.gnome.Shell.SearchProvider2
+  #aa:dbus own bus=session name=org.gnome.Characters
+  dbus send bus=system path=/org/freedesktop/DBus
+       interface=org.freedesktop.DBus
+       member=ListNames
+       peer=(label=dbus-system),
 
   @{exec_path} mr,
 
-  @{bin}/gjs-console rix,
-
   @{open_path} rPx -> child-open-help,
 
-  /usr/share/org.gnome.Characters/{,**} r,
+  /usr/share/@{domain}/{,**} r,
   /usr/share/xml/iso-codes/{,**} r,
-
-  owner @{PROC}/@{pid}/mounts r,
-  owner @{PROC}/@{pid}/stat r,
-  owner @{PROC}/@{pid}/status r,
-  owner @{PROC}/@{pid}/task/@{tid}/stat r,
 
   include if exists <local/gnome-characters>
 }

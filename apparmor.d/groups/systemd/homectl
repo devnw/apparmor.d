@@ -2,12 +2,12 @@
 # Copyright (C) 2021 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/homectl
-profile homectl @{exec_path} {
+profile homectl @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
   include <abstractions/common/systemd>
@@ -19,15 +19,19 @@ profile homectl @{exec_path} {
 
   signal send peer=child-pager,
 
-  #aa:dbus talk bus=system name=org.freedesktop.home1 label=systemd-homed
+  #aa:dbus talk bus=system name=org.freedesktop.home1 label="@{p_systemd_homed}"
 
   @{exec_path} mr,
 
   @{bin}/pkttyagent  rpx,
-
-  @{pager_path} rPx -> child-pager,
+  @{pager_path}      rPx -> child-pager,
+  @{shells_path}      Ux,
 
   /etc/machine-id r,
+  /etc/security/pwquality.conf r,
+  /etc/security/pwquality.conf.d/{,*.conf} r,
+
+  @{run}/credentials/systemd-homed-firstboot.service/{,*} r,
 
   owner @{PROC}/@{pids}/cgroup r,
 

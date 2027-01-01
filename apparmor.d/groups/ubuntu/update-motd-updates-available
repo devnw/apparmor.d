@@ -2,14 +2,14 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/update-notifier/update-motd-updates-available
 profile update-motd-updates-available @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
@@ -18,16 +18,14 @@ profile update-motd-updates-available @{exec_path} {
 
   @{exec_path} mr,
 
-  @{python_path} r,
-
   @{sh_path}                           rix,
   @{bin}/apt-config                    rPx,
   @{bin}/chmod                         rix,
   @{bin}/dirname                       rix,
   @{bin}/dpkg                          rPx -> child-dpkg,
   @{bin}/find                          rix,
-  @{bin}/ischroot                      rix,
-  @{bin}/lsb_release                   rPx -> lsb_release,
+  @{bin}/ischroot                      rPx,
+  @{bin}/lsb_release                   rPx,
   @{bin}/mktemp                        rix,
   @{bin}/mv                            rix,
   @{bin}/rm                            rix,
@@ -40,7 +38,7 @@ profile update-motd-updates-available @{exec_path} {
   /var/lib/update-notifier/{,*} rw,
   /var/lib/ubuntu-advantage/apt-esm/var/cache/apt/*pkgcache.bin* rw,
 
-  /var/log/unattended-upgrades/unattended-upgrades-dpkg.log rw,
+  @{log}/unattended-upgrades/unattended-upgrades-dpkg.log rw,
 
   owner /var/cache/apt/ rw,
   owner /var/cache/apt/** rwk,

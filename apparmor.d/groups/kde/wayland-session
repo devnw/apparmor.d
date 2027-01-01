@@ -2,29 +2,73 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{etc_ro}/sddm/wayland-session
 profile wayland-session @{exec_path} {
   include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/nameservice-strict>
   include <abstractions/shells>
 
   @{exec_path} mr,
 
-  @{shells_path}  rix,
-  @{bin}/id       rix,
+  @{shells_path}       rix,
+  @{bin}/cat            ix,
+  @{bin}/dpkg-query     px,
+  @{bin}/find           rix,
+  @{bin}/flatpak        Cx -> flatpak,
+  @{bin}/gettext        ix,
+  @{bin}/gettext.sh     r,
+  @{bin}/{,e}grep       rix,
+  @{bin}/head           rix,
+  @{bin}/id             ix,
+  @{bin}/locale         ix,
+  @{bin}/locale-check   ix,
+  @{bin}/run-parts      Cx -> run-parts,
+  @{bin}/sed            ix,
+  @{bin}/systemd-cat    Px,
+  @{bin}/tr             ix,
+  @{bin}/xargs          rix,
 
-  @{lib}/plasma-dbus-run-session-if-needed  rix,
-  @{lib}/@{multiarch}/libexec/plasma-dbus-run-session-if-needed  rix,
-  @{bin}/startplasma-wayland rPx,
+  @{bin}/startplasma-wayland                                     Px,
+  @{lib}/@{multiarch}/libexec/plasma-dbus-run-session-if-needed  ix,
+  @{lib}/plasma-dbus-run-session-if-needed                       ix,
 
+  /usr/share/im-config/{,**} r,
+  /usr/share/libdebuginfod-common/debuginfod.sh r,
+
+  /etc/debuginfod/{,**} r,
+  /etc/default/im-config r,
   /etc/machine-id r,
+  /etc/X11/xinit/xinputrc r,
+  /etc/X11/Xsession.d/*im-config_launch r,
 
   owner @{user_share_dirs}/sddm/wayland-session.log rw,
 
-  /dev/tty rw,
+  owner @{PROC}/@{pid}/fd/ r,
+
+  profile flatpak flags=(attach_disconnected) {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    @{bin}/flatpak mr,
+
+    include if exists <local/wayland-session_flatpak>
+  }
+
+  profile run-parts {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    @{bin}/run-parts mr,
+
+    /etc/profile.d/{,**} r,
+
+    include if exists <local/wayland-session_run-parts>
+  }
 
   include if exists <local/wayland-session>
 }

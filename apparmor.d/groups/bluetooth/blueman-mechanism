@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,6 +11,7 @@ include <tunables/global>
 profile blueman-mechanism @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
+  include <abstractions/fonts-strict>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
 
@@ -22,7 +23,7 @@ profile blueman-mechanism @{exec_path} flags=(attach_disconnected) {
   network inet6 stream,
   network netlink raw,
 
-  #aa:dbus own bus=system name=org.blueman.Mechanism
+  #aa:dbus own bus=system name=org.blueman.{m,M}echanism
 
   @{exec_path} mr,
 
@@ -36,9 +37,9 @@ profile blueman-mechanism @{exec_path} flags=(attach_disconnected) {
   /dev/rfkill rw,
 
   # For network AP
-  #@{bin}/ip                 rix,
-  #@{bin}/xtables-nft-multi rix,
-  #@{bin}/dnsmasq           rPx,
+  #@{sbin}/ip                 rix,
+  #@{sbin}/xtables-nft-multi rix,
+  #@{sbin}/dnsmasq           rPx,
   #@{bin}/dhclient          rPx,
   #      @{PROC}/sys/net/ipv4/ip_forward w,
   #      @{PROC}/sys/net/ipv4/conf/ r,

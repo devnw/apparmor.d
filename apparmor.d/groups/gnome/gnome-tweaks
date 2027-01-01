@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,13 +12,14 @@ profile gnome-tweaks @{exec_path} flags=(attach_disconnected) {
   include <abstractions/audio-client>
   include <abstractions/common/gnome>
   include <abstractions/python>
+  include <abstractions/sys/input>
   include <abstractions/thumbnails-cache-read>
+  include <abstractions/udev/input>
 
   network netlink raw,
 
   @{exec_path} mr,
 
-  @{bin}/ r,
   @{bin}/env r,
   @{bin}/ps rPx,
   @{python_path} rix,
@@ -27,22 +28,19 @@ profile gnome-tweaks @{exec_path} flags=(attach_disconnected) {
 
   @{lib}/@{python_name}/site-packages/gtweak/{,*/,**/}__pycache__/*pyc* w,
 
+  @{system_share_dirs}/glib-2.0/schemas/org.gnome.*.gschema.xml r,
+
   /etc/xdg/autostart/{,**} r,
 
   owner @{HOME}/@{XDG_WALLPAPERS_DIR}/{,**} r,
 
   owner @{user_config_dirs}/autostart/ rw,
-  owner @{user_config_dirs}/autostart/*.desktop r,
+  owner @{user_config_dirs}/autostart/*.desktop rw,
   owner @{user_config_dirs}/gtk-{3,4}.0/settings.ini* rw,
   owner @{user_share_dirs}/backgrounds/{,**} r,
   owner @{user_share_dirs}/gnome-shell/extensions/**/schemas/* r,
-  owner @{user_share_dirs}/recently-used.xbel* rw,
-
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
-  @{run}/udev/data/c13:@{int}  r,         # for /dev/input/*
 
   @{sys}/bus/ r,
-  @{sys}/class/input/ r,
   @{sys}/devices/**/uevent r,
 
   owner @{PROC}/@{pid}/fd/ r,

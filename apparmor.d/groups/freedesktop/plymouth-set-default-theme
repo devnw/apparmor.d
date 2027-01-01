@@ -2,27 +2,28 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/plymouth-set-default-theme
+@{exec_path} = @{sbin}/plymouth-set-default-theme
 profile plymouth-set-default-theme @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/consoles>
   include <abstractions/nameservice-strict>
+
+  capability dac_read_search,
 
   @{exec_path} mr,
 
   @{sh_path}         rix,
   @{bin}/{m,g,}awk   rix,
-  @{bin}/grep        rix,
+  @{bin}/{,e}grep    rix,
   @{bin}/plymouth    rPx,
 
   /usr/share/plymouth/{,**} r,
 
   /etc/plymouth/{,*} r,
-
-  /dev/tty rw,
 
   include if exists <local/plymouth-set-default-theme>
 }

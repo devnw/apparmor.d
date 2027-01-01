@@ -2,13 +2,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/apparmor/apparmor.systemd
 profile apparmor.systemd @{exec_path} {
   include <abstractions/base>
+  include <abstractions/cgroup-limits>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
@@ -19,14 +20,14 @@ profile apparmor.systemd @{exec_path} {
 
   @{sh_path}                  rix,
   @{bin}/{,e}grep             rix,
-  @{bin}/aa-status            rPx,
-  @{bin}/apparmor_parser      rPx,
+  @{sbin}/aa-status           rPx,
+  @{sbin}/apparmor_parser     rPx,
   @{bin}/getconf              rix,
   @{bin}/ls                   rix,
   @{bin}/sed                  rix,
   @{bin}/cat                  rix,
   @{bin}/sort                 rix,
-  @{bin}/sysctl               rix,
+  @{sbin}/sysctl              rCx -> sysctl,
   @{bin}/systemd-detect-virt  rPx,
   @{bin}/xargs                rix,
 
@@ -43,9 +44,16 @@ profile apparmor.systemd @{exec_path} {
   @{PROC}/@{pids}/maps r,
   @{PROC}/@{pids}/mounts r,
   @{PROC}/mounts r,
-  @{PROC}/sys/kernel/apparmor_restrict_unprivileged_userns r,
 
-  /dev/tty rw,
+  profile sysctl {
+    include <abstractions/base>
+
+    @{sbin}/sysctl mr,
+
+    @{PROC}/sys/kernel/apparmor_restrict_unprivileged_userns r,
+
+    include if exists <local/apparmor.systemd_sysctl>
+  }
 
   include if exists <local/apparmor.systemd>
 }

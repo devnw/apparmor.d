@@ -3,13 +3,14 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/ytdl
 profile ytdl @{exec_path} {
   include <abstractions/base>
+  include <abstractions/mime>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
   include <abstractions/ssl_certs>
@@ -24,13 +25,9 @@ profile ytdl @{exec_path} {
   signal (receive) set=(term, kill),
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
-  @{bin}/ldconfig  rix,
+  @{sbin}/ldconfig rix,
   @{bin}/uname     rix,
-
-  /etc/mime.types r,
 
   owner @{HOME}/ r,
   owner @{user_music_dirs}/{,**} rw,

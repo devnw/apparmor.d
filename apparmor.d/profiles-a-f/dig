@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -30,6 +30,7 @@ profile dig @{exec_path} {
 
   /tmp/batch_mode.dig       r,
 
+        @{PROC}/sys/net/ipv{4,6}/ip_local_port_range r,
   owner @{PROC}/@{pids}/task/@{tid}/comm rw,
 
   include if exists <local/dig>

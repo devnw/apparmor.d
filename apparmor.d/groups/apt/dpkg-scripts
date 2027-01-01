@@ -1,0 +1,222 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = /var/lib/dpkg/**
+profile dpkg-scripts @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/common/debconf>
+  include <abstractions/disks-read>
+  include <abstractions/python>
+
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability setgid,
+  capability setuid,
+  capability sys_admin, # optional: no audit
+
+  @{exec_path} mrix,
+
+  # Common program found in maintainer scripts
+  @{coreutils_path}                              rix,
+  @{python_path}                                 rix,
+  @{bin}/run-parts                               rix,
+
+  @{bin}/envsubst                                 ix,
+  @{bin}/file                                     ix,
+  @{bin}/getent                                   ix,
+  @{bin}/gzip                                     ix,
+  @{bin}/helpztags                                ix,
+  @{bin}/setpriv                                  ix,
+  @{bin}/tput                                     ix,
+  @{bin}/zcat                                     ix,
+  @{lib}/ubuntu-advantage/cloud-id-shim.sh        ix,
+  @{lib}/ubuntu-advantage/postinst-migrations.sh  ix,
+
+  @{bin}/dbus-send                                Cx -> bus,
+  @{bin}/kmod                                     Cx -> kmod,
+  @{bin}/dpkg                                     Px -> child-dpkg,
+  @{bin}/systemctl                                Cx -> systemctl,
+  @{sbin}/invoke-rc.d                             Cx -> rc,
+  @{sbin}/ldconfig                                Cx -> ldconfig,
+  @{sbin}/ldconfig.real                           Cx -> ldconfig,
+  @{sbin}/update-rc.d                             Cx -> rc,
+
+  #aa:lint ignore=too-wide
+  # Maintainer scripts can legitimately start/restart anything
+  # PU is only used as a safety fallback.
+  @{bin}/**                                     mrPUx,
+  @{sbin}/**                                    mrPUx,
+  @{lib}/**                                     mrPUx,
+  /etc/**                                         PUx,
+  /usr/share/**                                   PUx,
+
+  #aa:lint ignore=too-wide
+  # Maintainer's scripts can update a lot of files
+  / r,
+  /*/ r,
+  @{bin}/ r,
+  @{bin}/* w,
+  @{sbin}/ r,
+  @{sbin}/* w,
+  @{lib}/ rw,
+  @{lib}/** wl -> @{lib}/**,
+  /opt/*/ rw,
+  /opt/*/** rw,
+
+  #aa:lint ignore=too-wide
+  /etc/ r,
+  /etc/** rw,
+  /usr/share/*/{,**} rw,
+  /usr/local/share/*/{,**} rw,
+  /var/** rw,
+  @{run}/** rwk,
+  @{efi}/grub{,2}/* rw,
+
+  @{HOME}/.profile r,
+
+  #aa:lint ignore=too-wide
+  /tmp/* rw,
+  /tmp/*/ w,
+  /tmp/dbconfig-*.@{rand6}/{,**} rw,
+  /tmp/tmp.@{rand10}/{,**} rw,
+
+  @{sys}/firmware/efi/fw_platform_size r,
+  @{sys}/kernel/security/apparmor/features/policy/unconfined_restrictions/userns r,
+
+  @{PROC}/@{pid}/fd/ r,
+  @{PROC}/@{pid}/mountinfo r,
+
+  profile bus {
+    include <abstractions/base>
+    include <abstractions/app/bus>
+    include <abstractions/bus-system>
+
+    capability dac_read_search,
+
+    dbus send bus=system path=/
+         interface=org.freedesktop.DBus
+         member=ReloadConfig
+         peer=(name=org.freedesktop.DBus, label="@{p_dbus_system}"),
+
+    dbus send bus=system path=/org/freedesktop/PackageKit
+         interface=org.freedesktop.PackageKit
+         member=SuggestDaemonQuit
+         peer=(name=org.freedesktop.PackageKit),
+
+    include if exists <local/dpkg-scripts_bus>
+  }
+
+  profile kmod {
+    include <abstractions/base>
+    include <abstractions/app/kmod>
+
+    @{efi}/System.map-* r,
+
+    /var/lib/dpkg/triggers/* r,
+
+    @{lib}/modules/*/modules.* w,
+
+    @{sys}/module/** r,
+
+    include if exists <local/dpkg-scripts_kmod>
+  }
+
+  profile systemctl {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+    include <abstractions/nameservice-strict>
+
+    capability net_admin,
+    capability sys_ptrace,
+    capability sys_resource,
+
+    signal send set=(cont term) peer=systemd-tty-ask-password-agent,
+    signal send set=cont peer=child-pager,
+
+    @{bin}/systemd-tty-ask-password-agent  Px,
+    @{lib}/systemd/systemd-sysv-install   PUx,
+    @{pager_path}                          Px -> child-pager,
+
+    /etc/machine-id r,
+
+    /etc/systemd/system/{,*/} r,
+
+    /var/lib/systemd/catalog/database r,
+
+    @{log}/journal/ r,
+    @{log}/journal/@{hex32}/ r,
+    @{log}/journal/@{hex32}/system.journal* r,
+    @{log}/journal/@{hex32}/system@@{hex}-@{hex}.journal* r,
+    @{log}/journal/@{hex32}/system@@{hex32}-@{hex16}-@{hex16}.journal* r,
+    @{log}/journal/@{hex32}/user-@{hex}.journal* r,
+    @{log}/journal/@{hex32}/user-@{uid}@@{hex}-@{hex}.journal* r,
+    @{log}/journal/@{hex32}/user-@{uid}@@{hex32}-@{hex16}-@{hex16}.journal* r,
+
+    /tmp/tmp.@{rand10} rw,
+
+    @{run}/utmp rk,
+
+    include if exists <local/dpkg-scripts_systemctl>
+  }
+
+  profile rc {
+    include <abstractions/base>
+    include <abstractions/consoles>
+    include <abstractions/perl>
+
+    @{sbin}/update-rc.d     mr,
+    @{sbin}/invoke-rc.d     mr,
+
+    @{coreutils_path}      rix,
+    @{sh_path}             rix,
+    @{bin}/systemctl       rPx -> dpkg-scripts//systemctl,
+
+    /etc/ r,
+    /etc/init.d/* r,
+    /etc/rc@{c}.d/ r,
+    /etc/rc@{c}.d/* rw,
+    /etc/rc@{int}.d/ r,
+    /etc/rc@{int}.d/* rw,
+
+    /tmp/tmp.@{rand10} rw,
+
+    include if exists <local/dpkg-scripts_rc>
+  }
+
+  profile ldconfig {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    capability dac_override,
+
+    @{sh_path}              rix,
+    @{sbin}/ldconfig       mrix,
+    @{sbin}/ldconfig.real   rix,
+
+    @{bin}/dpkg-trigger     rPx,
+
+    @{lib}/ r,
+    /usr/local/ r,
+    /usr/local/lib/ r,
+
+    /etc/ld.so.cache rw,
+    /etc/ld.so.cache~ rw,
+
+          /var/cache/ldconfig/ rw,
+    owner /var/cache/ldconfig/aux-cache* rw,
+
+    include if exists <local/dpkg-scripts_ldconfig>
+  }
+
+  include if exists <local/dpkg-scripts>
+}
+
+# vim:syntax=apparmor

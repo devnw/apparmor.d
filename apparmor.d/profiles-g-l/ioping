@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -35,7 +35,7 @@ profile ioping @{exec_path} {
   /bin/*    r,
   /sbin/*   r,
   /etc/**   r,
-  /boot/**  r,
+  @{efi}/**  r,
   /opt/**   r,
   /var/**   r,
   @{MOUNTS}/** r,

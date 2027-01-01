@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,7 +11,7 @@ include <tunables/global>
 profile fc-list @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
-  include <abstractions/fonts>
+  include <abstractions/fonts-strict>
   include <abstractions/fontconfig-cache-read>
 
   capability dac_read_search,

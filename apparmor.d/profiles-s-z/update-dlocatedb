@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -26,7 +26,7 @@ profile update-dlocatedb @{exec_path} {
   /usr/share/dlocate/updatedb rCx -> updatedb,
   @{bin}/dpkg            rPx -> child-dpkg,
 
-  owner @{PROC}/@{pid}/fd/2 w,
+  owner @{PROC}/@{pid}/fd/@{int} w,
 
   /var/lib/dlocate/dpkg-list w,
 

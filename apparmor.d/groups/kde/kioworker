@@ -2,19 +2,25 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path}  = @{lib}/kf6/kioworker @{lib}/@{multiarch}/{,libexec/}kf6/kioworker
 @{exec_path} += @{lib}/kf5/kioslave5 @{lib}/@{multiarch}/{,libexec/}kf5/kioslave5
-profile kioworker @{exec_path} {
+profile kioworker @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
+  include <abstractions/avahi-observe>
   include <abstractions/deny-sensitive-home>
+  include <abstractions/devices-usb>
   include <abstractions/fontconfig-cache-write>
   include <abstractions/graphics>
   include <abstractions/kde-strict>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/microsoft-ds>
+  include <abstractions/network/out/netbios-ssn>
   include <abstractions/ssl_certs>
   include <abstractions/thumbnails-cache-write>
   include <abstractions/trash-strict>
@@ -23,14 +29,13 @@ profile kioworker @{exec_path} {
   network inet6 dgram,
   network inet stream,
   network inet6 stream,
-  network netlink raw,
   network netlink dgram,
 
-  signal receive set=term peer=dolphin,
-  signal receive set=term peer=firefox-kmozillahelper,
-  signal receive set=term peer=plasma-discover,
-  signal receive set=term peer=plasmashell,
-  signal receive set=term peer=xdg-desktop-portal-kde,
+  mqueue getattr type=posix,
+
+  signal receive set=term,
+
+  #aa:dbus talk bus=session name=org.kde.kded5 path=/kded label=kded
 
   @{exec_path} mr,
 
@@ -38,24 +43,44 @@ profile kioworker @{exec_path} {
   @{lib}/libheif/*.so* rm,
 
   @{bin}/wrestool rPUx,
-  @{bin}/gs rPUx,
+  @{bin}/kcmshell6 rPUx,
+  @{bin}/alts ix,
+  @{bin}/ddjvu     rCx -> ddjvu,
+  @{bin}/gs{,.bin} rCx -> gs,
 
   #aa:exec kio_http_cache_cleaner
 
-  /usr/share/kio_desktop/directory.desktop r,
+  /usr/share/kio_desktop/{,**} r,
   /usr/share/kservices{5,6}/{,**} r,
   /usr/share/kservicetypes{5,6}/*.desktop r,
-  /usr/share/remoteview/* r,
+  /usr/share/libalternatives/gs/{,**} r,
+  /usr/share/org.kde.syntax-highlighting/{,**} r,
+  /usr/share/remoteview/{,*} r,
+  /usr/share/thumbnailers/{,**} r,
+  /usr/share/wallpapers/{,**} r,
 
+  @{etc_ro}/ssh/ssh_config r,
+  @{etc_ro}/ssh/ssh_config.d/{,*} r,
+  /etc/ssh/ssh_known_hosts r,
+
+  @{etc_ro}/krb5.conf r,
   /etc/fstab r,
+  /etc/krb5.conf.d/{,**} r,
+  /etc/samba/smb.conf r,
+  /etc/sysconfig/proxy r,
   /etc/xdg/kioslaverc r,
   /etc/xdg/menus/{,**} r,
 
+  owner /var/cache/samba/gencache.tdb w,
+
+  #aa:lint ignore=too-wide
   # Full access to user's data
   / r,
   /*/ r,
   @{bin}/ r,
   @{bin}/* r,
+  @{sbin}/ r,
+  @{sbin}/* r,
   @{lib}/ r,
   @{MOUNTDIRS}/ r,
   @{MOUNTS}/ r,
@@ -64,9 +89,10 @@ profile kioworker @{exec_path} {
   owner @{run}/user/@{uid}/{,**} rw,
   owner @{tmp}/{,**} rw,
 
+  #aa:lint ignore=too-wide
   # Silence non user's data
-  deny /boot/{,**} r,
-  deny /etc/{,**} r,
+  deny @{efi}/{,**} r,
+  deny /etc/{,**} w,
   deny /opt/{,**} r,
   deny /root/{,**} r,
   deny /tmp/.* rw,
@@ -74,10 +100,17 @@ profile kioworker @{exec_path} {
 
   owner @{HOME}/@{XDG_DESKTOP_DIR}/.directory l -> @{HOME}/@{XDG_DESKTOP_DIR}/#@{int},
 
+  priority=1 owner @{user_ssh_dirs}/{,*} r,
+  priority=1 owner @{user_ssh_dirs}/known_hosts{,.*} rwl,
+  priority=1 owner @{user_ssh_dirs}/ssh_control_*_*_* wl,
+
   owner @{user_cache_dirs}/kio_http/* rwl,
+  owner @{user_cache_dirs}/samba/gencache.tdb k,
 
   owner @{user_config_dirs}/kio_httprc r,
   owner @{user_config_dirs}/menus/{,**} r,
+  owner @{user_config_dirs}/libaccounts-glib/accounts.db k,
+  owner @{user_config_dirs}/libaccounts-glib/accounts.db-shm k,
 
   owner @{user_share_dirs}/baloo/index rw,
   owner @{user_share_dirs}/baloo/index-lock rwk,
@@ -89,15 +122,58 @@ profile kioworker @{exec_path} {
   owner @{tmp}/#@{int} rw,
 
         @{run}/mount/utab r,
-  owner @{run}/user/@{uid}/#@{int} rw,
+        @{run}/sshd.pid r,
+        @{run}/utmp r,
+  owner @{run}/samba/ w,
   owner @{run}/user/@{uid}/kio_*.socket rwl -> @{run}/user/@{uid}/#@{int},
   owner @{run}/user/@{uid}/kioworker*.kioworker.socket rwl -> @{run}/user/@{uid}/#@{int},
 
+        @{PROC}/cmdline r,
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
   /dev/tty r,
+  /dev/urandom w,
+
+  profile ddjvu {
+    include <abstractions/base>
+
+    @{bin}/ r,
+    @{bin}/ddjvu r,
+    @{bin}/pl r,
+
+    /usr/share/djvu/osi/** r,
+
+    #aa:lint ignore=too-wide
+    @{MOUNTS}/** r,
+    owner @{HOME}/** r,
+
+    include if exists <local/kioworker_ddjvu>
+  }
+
+  profile gs {
+    include <abstractions/base>
+    include <abstractions/fonts-strict>
+
+    @{bin}/gs{,.bin} mr,
+    @{lib}/ghostscript/**  mr,
+
+    /usr/share/color/icc/ghostscript/{,*} r,
+    /usr/share/ghostscript/{,**} r,
+    /usr/share/org.kde.syntax-highlighting/{,**} r,
+    /usr/share/poppler/{,**} r,
+
+    /etc/paperspecs r,
+
+    #aa:lint ignore=too-wide
+    @{MOUNTS}/** r,
+    owner @{HOME}/** r,
+
+    owner @{tmp}/gs_@{rand6} rw,
+
+    include if exists <local/kioworker_gs>
+  }
 
   include if exists <local/kioworker>
 }

@@ -2,16 +2,20 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/thunar-volman
-profile thunar-volman @{exec_path} {
+profile thunar-volman @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
   include <abstractions/bus-session>
+  include <abstractions/dconf>
+  include <abstractions/devices-usb-read>
+  include <abstractions/disks-read>
   include <abstractions/nameservice-strict>
+  include <abstractions/sys/input>
+  include <abstractions/udev/input>
   include <abstractions/xfce>
 
   network netlink raw,
@@ -20,10 +24,7 @@ profile thunar-volman @{exec_path} {
 
   /etc/fstab r,
 
-  @{sys}/devices/virtual/input/input@{int}/{,**/}uevent r,
-
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
-  @{run}/udev/data/c13:@{int}  r,         # for /dev/input/*
+  / r,
 
   owner @{PROC}/@{pid}/mountinfo r,
 

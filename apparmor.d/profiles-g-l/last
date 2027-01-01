@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -23,8 +23,8 @@ profile last @{exec_path} {
 
   @{PROC}/@{pids}/loginuid r,
 
-  /var/log/wtmp r,
-  /var/log/btmp{,.@{int}} r,
+  @{log}/wtmp r,
+  @{log}/btmp{,.@{int}} r,
 
   include if exists <local/last>
 }

@@ -3,15 +3,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,gvfs/}gvfsd-fuse
-profile gvfsd-fuse @{exec_path} {
+profile gvfsd-fuse @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/gvfs-backend>
   include <abstractions/nameservice-strict>
 
   capability sys_admin,
@@ -20,19 +19,13 @@ profile gvfsd-fuse @{exec_path} {
 
   unix (send,receive) type=stream addr=none peer=(label=gvfsd-fuse//fusermount),
 
-  dbus send bus=session path=/org/gtk/vfs/mounttracker
-       interface=org.gtk.vfs.MountTracker
-       member=RegisterFuse
-       peer=(name=:*, label=gvfsd),
-
-  dbus receive bus=session path=/
-       interface=org.freedesktop.DBus.Introspectable
-       member=Introspect
-       peer=(name=:*, label=gnome-shell),
-
   @{exec_path} mr,
 
   @{bin}/fusermount{,3} rCx -> fusermount,
+
+  owner @{run}/user/@{uid}/gvfsd-fuse/ rw,
+
+  @{sys}/devices/system/node/ r,
 
   @{PROC}/sys/fs/pipe-max-size r,
 
@@ -48,9 +41,6 @@ profile gvfsd-fuse @{exec_path} {
     umount @{run}/user/@{uid}/**/,
 
     unix (send,receive) type=stream addr=none peer=(label=gvfsd-fuse),
-
-    @{bin}/mount          rix,
-    @{bin}/umount         rix,
 
     include if exists <local/gvfsd-fuse_fusermount>
   }

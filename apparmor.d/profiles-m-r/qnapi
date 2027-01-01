@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,8 +14,8 @@ profile qnapi @{exec_path} {
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-compose-cache-write>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-compose-cache-write>
+  include <abstractions/qt-settings-write>
   include <abstractions/user-download-strict>
 
   network inet dgram,
@@ -34,13 +34,11 @@ profile qnapi @{exec_path} {
   @{bin}/7z        rix,
   @{lib}/p7zip/7z  rix,
 
-  @{bin}/ffprobe   rPx,
-  @{open_path}     rPx -> child-open,
-  @{lib}/firefox/firefox rPx,
+  @{bin}/ffprobe    Px,
+  @{browsers_path}  Px,
+  @{open_path}      Px -> child-open,
 
   /etc/fstab r,
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
 
   owner @{HOME}/ r,
   owner @{user_music_dirs}/{,**} rw,
@@ -68,7 +66,7 @@ profile qnapi @{exec_path} {
   owner @{PROC}/@{pid}/mounts r,
 
   owner /dev/shm/#@{int} rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/qnapi>
 }

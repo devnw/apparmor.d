@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -20,13 +20,10 @@ profile gsmartcontrol @{exec_path} {
 
   @{bin}/dbus-launch        Cx -> bus,
   @{bin}/dbus-send          Cx -> bus,
-  @{bin}/smartctl           Px,
+  @{sbin}/smartctl          Px,
   @{bin}/xterm              Cx -> terminal,
 
   /etc/fstab r,
-
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
 
   # For saving SMART raport
   owner /root/ r,
@@ -48,7 +45,7 @@ profile gsmartcontrol @{exec_path} {
   # hence this behavior should be blocked.
   deny @{open_path} rx,
 
-  profile bus flags=(complain) {
+  profile bus {
     include <abstractions/base>
     include <abstractions/app/bus>
 
@@ -67,7 +64,7 @@ profile gsmartcontrol @{exec_path} {
     capability setuid,
 
     @{bin}/xterm mr,
-    @{bin}/update-smart-drivedb rPx,
+    @{sbin}/update-smart-drivedb rPx,
 
     /usr/include/X11/bitmaps/vlines2 r,
 

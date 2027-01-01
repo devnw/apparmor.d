@@ -2,12 +2,12 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/tomb
-profile tomb @{exec_path} {
+profile tomb @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/app/sudo>
   include <abstractions/consoles>
@@ -21,13 +21,14 @@ profile tomb @{exec_path} {
   capability sys_rawio,
 
   signal send set=cont peer=gpg,
+  signal send set=cont peer=pinentry-*,
 
-  ptrace read peer=@{p_systemd_user},
+  ptrace read,
 
   @{exec_path} mr,
 
   @{bin}/{,e,f}grep  rix,
-  @{bin}/awk         rix,
+  @{bin}/{m,g,}awk   rix,
   @{bin}/basename    rix,
   @{bin}/cat         rix,
   @{bin}/chmod       rix,
@@ -41,14 +42,13 @@ profile tomb @{exec_path} {
   @{bin}/env         rix,
   @{bin}/file        rix,
   @{bin}/findmnt     rix,
-  @{bin}/gawk        rix,
   @{bin}/getent      rix,
   @{bin}/gettext     rix,
+  @{bin}/head        rix,
   @{bin}/hostname    rix,
   @{bin}/id          rix,
   @{bin}/kill        rix,
   @{bin}/locate      rix,
-  @{bin}/losetup     rix,
   @{bin}/ls          rix,
   @{bin}/lsof        rix,
   @{bin}/mkdir       rix,
@@ -65,24 +65,25 @@ profile tomb @{exec_path} {
   @{bin}/touch       rix,
   @{bin}/tr          rix,
   @{bin}/zsh         rix,
+  @{sbin}/losetup    rix,
 
-  @{bin}/btrfs             rPx,
-  @{bin}/cryptsetup        rPUx,
-  @{bin}/e2fsc             rPUx,
-  @{bin}/fsck              rPx,
+  @{sbin}/btrfs            rPx,
+  @{sbin}/cryptsetup       rPx,
+  @{sbin}/e2fsck           rPx,
+  @{sbin}/fsck             rPx,
   @{bin}/gpg{,2}           rPx,
   @{bin}/lsblk             rPx,
-  @{bin}/mkfs.*            rPUx,
+  @{sbin}/mkfs.*           rPUx,
   @{bin}/mount             rPx,
   @{bin}/pinentry          rPx,
   @{bin}/pinentry-*        rPx,
   @{bin}/qrencode          rPx,
-  @{bin}/resize2fs         rPx,
+  @{sbin}/resize2fs        rPx,
   @{bin}/tomb-kdb-pbkdf2   rPUx,
-  @{bin}/tune2fs           rPx,
+  @{sbin}/tune2fs          rPx,
   @{bin}/umount            rCx -> umount,
   @{bin}/updatedb.mlocate  rPx,
-  @{bin}/zramctl           rPx,
+  @{sbin}/zramctl          rPx,
 
   /usr/share/file/** r,
   /usr/share/terminfo/** r,
@@ -96,13 +97,14 @@ profile tomb @{exec_path} {
   # TODO: access to tomb files and key.
   @{user_private_dirs}/**/*tomb* rw,
 
+        @{PROC}/@{pid}/fd/ r,
+        @{PROC}/@{pid}/fdinfo/@{int} r,
         /tmp/ r,
   owner @{tmp}/@{int} rw,
   owner @{tmp}/@{int}@{int} rw,
-  owner @{tmp}/zsh@{rand6} rw,
   owner @{tmp}/zshm@{rand6} rw,
 
-  @{sys}/devices/virtual/block/zram@{int}/backing_dev r,
+  /dev/shm/pass.@{rand}/* w,
 
         @{PROC}/swaps r,
   owner @{PROC}/@{pid}/cmdline r,
@@ -123,6 +125,8 @@ profile tomb @{exec_path} {
     @{bin}/umount mr,
 
     owner @{run}/mount/utab r,
+
+    /dev/shm/pass.@{rand}/* w,
 
     include if exists <local/tomb_umount>
   }

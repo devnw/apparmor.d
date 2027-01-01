@@ -3,11 +3,14 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 # Profile for session dbus, regardless of the dbus implementation used.
+#
 # It does not specify an attachment path as it would be the same than
-# "dbus-system". It is intended to be used only via "Px ->" or via
-# systemd drop-in AppArmorProfile= setting.
+# `dbus-system`. It is intended to be used only via `Px ->` or via
+# systemd drop-in `AppArmorProfile=` setting.
+#
+# See https://apparmor.pujol.io/development/dbus/
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,24 +20,34 @@ include <tunables/global>
 profile dbus-session flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-session>
+  include <abstractions/bus/session/org.freedesktop.systemd1>
   include <abstractions/consoles>
   include <abstractions/deny-sensitive-home>
   include <abstractions/nameservice-strict>
 
-  network unix stream,
+  signal receive set=(term hup)      peer=gdm{,-*},
 
-  unix (send receive) type=stream addr=none peer=(label=gnome-shell, addr=none),
+  ptrace read,
 
-  signal (receive) set=(term hup)      peer=gdm{,-*},
-  signal (send)    set=(term hup kill) peer=dbus-accessibility,
-  signal (send)    set=(term hup kill) peer=dconf-service,
-  signal (send)    set=(term hup kill) peer=xdg-*,
+  # Internal stack dbus-session//&unconfined
+  signal (send receive) set=kill peer=dbus-system//&unconfined,
+  unix type=stream peer=(label=unconfined),
+
+  # Dbus socket
+  unix bind type=stream addr=@@{udbus}/bus/dbus-broker-lau/user,
+
+  unix                type=stream    peer=(label=snap.*),
+  unix (send receive) type=seqpacket peer=(label=fapp),
+  unix (send receive) type=seqpacket peer=(label=fbwrap),
+  unix (send receive) type=seqpacket peer=(label=flatpak.*),
+  unix (send receive) type=stream    peer=(label=flatpak.*),
+  unix (send receive) type=stream    peer=(label=gnome-shell),
 
   #aa:dbus own bus=session name=org.freedesktop.DBus path=/{,org/freedesktop/{dBus,DBus,dbus}}
-  dbus receive bus=session path=/org/freedesktop/DBus
-       interface=org.freedesktop.DBus
-       member=Hello
-       peer=(name=@{busname}),
+
+  # Larger than what is allowed in the directive above, needed due to complex
+  # setup with stack and peer names.
+  dbus receive bus=session interface=org.freedesktop.DBus,
 
   @{exec_path} mrix,
 
@@ -42,6 +55,7 @@ profile dbus-session flags=(attach_disconnected) {
   @{lib}/{,at-spi2{,-core}/}at-spi-bus-launcher  rPx -> dbus-accessibility,
 
   @{bin}/**                   PUx,
+  @{sbin}/**                  PUx,
   @{lib}/**                   PUx,
   @{user_share_dirs}/*/**     PUx,
   /usr/share/*/**             PUx,
@@ -51,20 +65,25 @@ profile dbus-session flags=(attach_disconnected) {
   /var/lib/snapd/dbus-1/{,**} r,
   @{system_share_dirs}/dbus-1/{,**} r,
 
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
-
   # Dbus can receive any user files
   owner @{HOME}/** r,
+  owner @{att}/@{HOME}/** rk,
+  owner @{MOUNTS}/** r,
 
   owner @{HOME}/.var/app/*/**/.ref rw,
   owner @{HOME}/.var/app/*/**/logs/* rw,
+  owner @{att}@{HOME}/.var/app/*/**/.ref rw,
+  owner @{att}@{HOME}/.var/app/*/**/logs/* rw,
+  owner @{att}@{HOME}/.var/app/*/.local/state/**.log w,
 
   owner @{user_share_dirs}/dbus-1/services/{,**} r,
+
+  owner @{tmp}/gtkprint@{rand6} r,
 
         @{run}/systemd/users/@{uid} r,
   owner @{run}/user/@{uid}/dbus-1/ rw,
   owner @{run}/user/@{uid}/dbus-1/services/ rw,
+  owner @{run}/user/@{uid}/pipewire-@{int} rw,
   owner @{run}/user/@{uid}/systemd/notify w,
 
   @{sys}/kernel/security/apparmor/.access rw,
@@ -79,7 +98,6 @@ profile dbus-session flags=(attach_disconnected) {
   owner @{PROC}/@{pid}/oom_score_adj r,
 
   /dev/ptmx rw,
-  /dev/tty@{int} rw,
 
   include if exists <local/dbus-session>
 }

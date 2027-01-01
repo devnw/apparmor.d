@@ -2,13 +2,14 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/landscape-sysinfo
 profile landscape-sysinfo @{exec_path} {
   include <abstractions/base>
+  include <abstractions/cgroup-limits>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
@@ -25,19 +26,20 @@ profile landscape-sysinfo @{exec_path} {
 
   @{exec_path} mr,
 
-  @{bin}/who rix,
+  @{bin}/who rPx,
 
-  @{lib}/@{python_name}/dist-packages/landscape/{,**/}__pycache__/ w,
-  @{lib}/@{python_name}/dist-packages/landscape/{,**/}__pycache__/**.pyc w,
-  @{lib}/@{python_name}/dist-packages/landscape/{,**/}__pycache__/**.pyc.@{u64} w,
+  @{lib}/@{python_name}/**/__pycache__/ w,
+  @{lib}/@{python_name}/**/__pycache__/**.pyc w,
+  @{lib}/@{python_name}/**/__pycache__/**.pyc.@{u64} w,
 
-  /var/log/landscape/{,**} rw,
+  @{log}/landscape/{,**} rw,
 
+  @{run}/systemd/sessions/{,*} r,
   @{run}/utmp rwk,
 
   @{sys}/class/hwmon/ r,
   @{sys}/class/thermal/ r,
-  @{sys}/devices/virtual/thermal/thermal_zone@{int}/temp r,
+  @{sys}/devices/virtual/thermal/thermal_zone@{int}/{,*} r,
 
         @{PROC}/ r,
         @{PROC}/@{pids}/cmdline r,
@@ -46,8 +48,6 @@ profile landscape-sysinfo @{exec_path} {
         @{PROC}/uptime r,
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mounts r,
-
-  /dev/tty@{int} rw,
 
   include if exists <local/landscape-sysinfo>
 }

@@ -1,0 +1,79 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/gsr-ui
+profile gsr-ui @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/dconf>
+  include <abstractions/fontconfig-cache-write>
+  include <abstractions/fonts-strict>
+  include <abstractions/graphics>
+  include <abstractions/gschemas>
+  include <abstractions/icons>
+  include <abstractions/user-dirs>
+
+  network netlink dgram, # controller hotkeys
+
+  signal (send) set=(int, rtmin+5, usr1, usr2) peer=gpu-screen-recorder,
+  signal (send) set=(kill) peer=gsr-kwin-helper,
+  signal (send) set=(int) peer=gsr-game-tracker,
+
+  @{sh_path}                  cx -> shell,
+  @{bin}/cat                 rix,
+  @{bin}/gsr-game-tracker    rPx,
+  @{bin}/gsr-global-hotkeys  rPx,
+  @{bin}/gsr-kwin-helper     rPx,
+  @{bin}/gsr-notify          rix,
+  @{bin}/gpu-screen-recorder rPx,
+  @{bin}/systemctl            Cx -> systemctl,
+
+  owner @{user_config_dirs}/gpu-screen-recorder/{,**} rw,
+
+  /dev/input/ r,
+  /dev/input/event@{int} r, # controller hotkeys
+
+  /usr/share/gsr-notify/{,**} r,
+  /usr/share/gsr-ui/** r,
+
+  owner @{run}/user/@{uid}/gsr-ui rw,
+  owner @{run}/user/@{uid}/xauth_@{rand6} r,
+
+  @{PROC}/ r,
+
+  profile shell flags=(complain) {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    @{sh_path}      r,
+    @{bin}/cat     ix,
+    @{bin}/mkdir   ix,
+    @{bin}/dirname ix,
+
+    owner @{user_config_dirs}/autostart/ w,
+    owner @{user_config_dirs}/autostart/gpu-screen-recorder-ui.desktop rw,
+
+    deny /dev/dri/card@{int} r, # file_inherit
+    deny /dev/input/event@{int} r, # file_inherit
+
+    include if exists <local/gsr-ui_shell>
+  }
+
+  profile systemctl flags=(complain) {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+
+    deny /dev/dri/card@{int} r, # file_inherit
+    deny /dev/input/event@{int} r, # file_inherit
+
+    include if exists <local/gsr-ui_systemctl>
+  }
+
+  include if exists <local/gsr-ui>
+}
+
+# vim:syntax=apparmor

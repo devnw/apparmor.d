@@ -2,12 +2,12 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/systemd/systemd-makefs
-profile systemd-makefs @{exec_path} {
+profile systemd-makefs @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/disks-write>
   include <abstractions/common/systemd>
@@ -17,8 +17,11 @@ profile systemd-makefs @{exec_path} {
 
   @{exec_path} mr,
 
-  @{bin}/mkfs.*     rPx,
-  @{bin}/mkswap     rPx,
+  @{sbin}/mke2fs     rPx,
+  @{sbin}/mkfs.*     rPx,
+  @{sbin}/mkswap     rPx,
+
+  @{PROC}/sys/fs/nr_open r,
 
   include if exists <local/systemd-makefs>
 }

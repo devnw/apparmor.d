@@ -1,0 +1,11 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+  /var/lib/lastlog/ r,
+
+  @{log}/ r,
+  @{log}/wtmp.db rwk,
+  @{log}/wtmp.db-journal rw,
+
+# vim:syntax=apparmor

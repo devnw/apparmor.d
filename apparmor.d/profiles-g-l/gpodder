@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,6 +14,7 @@ profile gpodder @{exec_path} {
   include <abstractions/fontconfig-cache-read>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
   include <abstractions/user-download-strict>
 
@@ -24,9 +25,7 @@ profile gpodder @{exec_path} {
   network netlink raw,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/           r,
   @{sh_path}        rix,
   @{bin}/uname      rix,
 
@@ -41,19 +40,16 @@ profile gpodder @{exec_path} {
   /usr/share/gpodder/{,**} r,
 
   /etc/fstab r,
-  /etc/mime.types r,
 
   owner @{HOME}/ r,
   owner @{HOME}/gPodder/ rw,
   owner @{HOME}/gPodder/** rwk,
 
-  owner /var/tmp/etilqs_@{hex16} rw,
-
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mounts r,
   owner @{PROC}/@{pid}/mountinfo r,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/gpodder>
 }

@@ -4,11 +4,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/smartd
+@{exec_path} = @{sbin}/smartd
 profile smartd @{exec_path} {
   include <abstractions/base>
   include <abstractions/disks-read>
@@ -39,13 +39,9 @@ profile smartd @{exec_path} {
   /var/lib/smartmontools/smartd.*.state{,~} rw,
   /var/lib/smartmontools/attrlog.*.csv rw,
 
-  @{run}/systemd/notify rw,
-
   @{sys}/class/scsi_host/ r,
 
   @{PROC}/devices r,
-
-  /dev/ r,
 
   include if exists <local/smartd>
 }

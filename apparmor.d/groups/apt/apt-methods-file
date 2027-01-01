@@ -3,15 +3,18 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/apt/methods/file
 profile apt-methods-file @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
+
+  capability dac_read_search,
 
   # The "_apt" user is created by the postinst script of the "apt" package. It's the owner of the
   # dirs "/var/cache/apt/archives/partial/" and "/var/lib/apt/lists/partial/" . The "_apt" user is
@@ -20,38 +23,33 @@ profile apt-methods-file @{exec_path} {
   capability setgid,
   capability setuid,
 
-  signal (receive) peer=apt-get,
-  signal (receive) peer=apt,
-  signal (receive) peer=aptitude,
-  signal (receive) peer=packagekitd,
-  signal (receive) peer=synaptic,
+  signal receive peer=apt-get,
+  signal receive peer=apt,
+  signal receive peer=aptitude,
+  signal receive peer=@{p_packagekitd},
+  signal receive peer=synaptic,
 
   @{exec_path} mr,
 
   @{lib}/apt/apt-helper rix,
 
   /etc/apt/apt-mirrors.txt r,
-  /etc/apt/apt.conf r,
-  /etc/apt/apt.conf.d/{,*} r,
   /etc/apt/mirrors/* r,
-
-  /usr/share/dpkg/cputable r,
-  /usr/share/dpkg/tupletable r,
 
   # For shell pwd
   / r,
   /etc/ r,
   /root/ r,
 
-        /var/lib/apt/lists/{,**} rw,
+  owner /var/lib/apt/lists/auxfiles/* rw,
   owner /var/lib/apt/lists/partial/* rw,
 
-  /var/log/cron-apt/temp w,
+  @{log}/cron-apt/temp w,
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
-  owner /dev/tty@{int} rw,
+  owner /tmp/apt-auxfiles-@{rand6}/*.list w,
 
   include if exists <local/apt-methods-file>
 }

@@ -2,11 +2,12 @@
 # Copyright (C) 2024 EricLin
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{name} = wechat-universal
+@{domain} = org.chromium.Chromium
 @{lib_dirs} = /opt/wechat-universal/
 @{config_dirs} = @{user_config_dirs}/@{name}
 @{cache_dirs} = @{user_cache_dirs}/@{name}
@@ -14,45 +15,35 @@ include <tunables/global>
 @{exec_path} = @{bin}/wechat-universal @{lib_dirs}/wechat
 profile wechat-universal @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
   include <abstractions/audio-client>
+  include <abstractions/bwrap>
   include <abstractions/common/electron>
-  include <abstractions/common/bwrap>
-  include <abstractions/fontconfig-cache-read>
+  include <abstractions/consoles>
 
-  network netlink raw,
-  network netlink dgram,
-  network inet stream,
   network inet dgram,
+  network inet stream,
   network inet6 dgram,
   network inet6 stream,
+  network netlink dgram,
 
   @{exec_path} mrix,
 
-  @{sh_path}  rix,
-  @{lib}/wechat-universal/common.sh ix,
-  @{bin}/sed ix,
-  @{bin}/ln ix,
-  @{bin}/mkdir ix,
-  @{bin}/lsblk Px,
-  @{bin}/bwrap rix,
-  @{bin}/xdg-user-dir rix,
-  @{lib_dirs}/crashpad_handler ix,
-  @{open_path} rPx -> child-open-strict,
+  @{sh_path}                               rix,
+  @{bin}/bwrap                             rix,
+  @{bin}/lsblk                              Px,
+  @{bin}/xdg-user-dir                      rix,
+  @{lib}/wechat-appimage.AppImage           ix,
+  @{open_path}                              Px -> child-open-strict,
 
   /etc/lsb-release r,
-  /etc/machine-id r,
 
-  owner @{HOME}/@{XDG_DOCUMENTS_DIR}/WeChat_Data/{,**} rwk,
+  owner @{user_documents_dirs}/WeChat_Data/{,**} rwk,
   owner @{HOME}/.xwechat/{,**} rwk,
   owner @{HOME}/.sys1og.conf rw,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
   @{run}/utmp r,
 
   @{PROC}/@{pid}/net/route r,
-
-  /dev/tty rw,
 
   include if exists <local/wechat-universal>
 }

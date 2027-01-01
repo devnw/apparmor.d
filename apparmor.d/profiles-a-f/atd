@@ -2,11 +2,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/atd
+@{exec_path} = @{sbin}/atd
 profile atd @{exec_path} {
   include <abstractions/base>
   include <abstractions/authentication>
@@ -20,6 +20,8 @@ profile atd @{exec_path} {
   capability setuid,
   capability sys_resource,
 
+  network (create receive send) netlink raw,
+
   signal receive set=hup peer=at,
 
   ptrace read peer=unconfined,
@@ -27,11 +29,8 @@ profile atd @{exec_path} {
   @{exec_path} mr,
 
   @{sh_path}           rix,
-  @{bin}/sendmail     rPUx,
-  @{bin}/exim4         rPx,
-
-  @{etc_ro}/environment r,
-  @{etc_ro}/security/limits.d/ r,
+  @{sbin}/sendmail    rPUx,
+  @{sbin}/exim4        rPx,
 
   /var/spool/cron/atjobs/{,*} rwl,
   /var/spool/cron/atspool/{,*} rwl,
@@ -42,6 +41,9 @@ profile atd @{exec_path} {
   @{PROC}/@{pid}/uid_map r,
   @{PROC}/1/limits r,
   @{PROC}/loadavg r,
+
+  #aa:only test
+  /tmp/tmp.@{rand10}/{,**} rw,
 
   include if exists <local/atd>
 }

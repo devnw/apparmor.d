@@ -3,7 +3,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,6 +15,7 @@ profile xdg-desktop-portal-hyprland @{exec_path} {
   include <abstractions/desktop>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
+  include <abstractions/sys/dmi>
 
   @{exec_path} mr,
 
@@ -23,16 +24,14 @@ profile xdg-desktop-portal-hyprland @{exec_path} {
   @{bin}/sleep rix,
   @{bin}/slurp rix,
 
-  owner /tmp/hypr/ rw,
-  owner /tmp/hypr/\#@{int} rwkl,
-  owner /tmp/hypr/hyprland-share-picker.conf* rwkl,
+  owner @{user_config_dirs}/hypr/xdph.conf r,
 
-  @{sys}/devices/virtual/dmi/id/bios_vendor r,
-  @{sys}/devices/virtual/dmi/id/board_vendor r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
+  owner /tmp/hypr/ rw,
+  owner /tmp/hypr/\#@{int} rwlk,
+  owner /tmp/hypr/hyprland-share-picker.conf* rwlk,
 
   owner @{PROC}/@{pid}/cmdline r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm rw,
 
   include if exists <local/xdg-desktop-portal-hyprland>
 }

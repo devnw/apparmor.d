@@ -3,15 +3,16 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/e2fsck @{bin}/fsck.ext2 @{bin}/fsck.ext3 @{bin}/fsck.ext4
+@{exec_path} = @{sbin}/e2fsck @{sbin}/fsck.ext2 @{sbin}/fsck.ext3 @{sbin}/fsck.ext4
 profile e2fsck @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/disks-write>
+  include <abstractions/sys/power-supply>
   include <abstractions/user-download-strict>
 
   capability dac_read_search,
@@ -21,7 +22,7 @@ profile e2fsck @{exec_path} {
 
   # To check for badblocks
   @{sh_path}        rix,
-  @{bin}/badblocks  rPx,
+  @{sbin}/badblocks rPx,
 
   /usr/share/file/misc/magic.mgc r,
 
@@ -32,8 +33,6 @@ profile e2fsck @{exec_path} {
         @{run}/systemd/fsck.progress rw,
   owner @{run}/blkid/blkid.tab.old rwl -> @{run}/blkid/blkid.tab,
   owner @{run}/blkid/blkid.tab{,-@{rand6}} rw,
-
-  @{sys}/devices/**/power_supply/AC/online r,
 
         @{PROC}/swaps r,
   owner @{PROC}/@{pid}/mounts r,

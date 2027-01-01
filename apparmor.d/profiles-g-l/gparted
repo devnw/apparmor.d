@@ -3,14 +3,17 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/gparted
+@{exec_path} = @{sbin}/gparted
 profile gparted @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/cgroup-limits>
+
+  capability dac_read_search,
 
   ptrace read,
 
@@ -20,7 +23,7 @@ profile gparted @{exec_path} flags=(attach_disconnected) {
   @{coreutils_path}  rix,
   @{sh_path}         rix,
 
-  @{bin}/killall5    rCx -> killall,
+  @{sbin}/killall5   rCx -> killall,
   @{bin}/systemctl   rCx -> systemctl,
   @{bin}/udevadm     rCx -> udevadm,
 
@@ -29,7 +32,7 @@ profile gparted @{exec_path} flags=(attach_disconnected) {
   @{bin}/ps          rPx,
   @{bin}/xhost       rPx,
 
-  @{bin}/gpartedbin          rPx,
+  @{sbin}/gpartedbin         rPx,
   @{lib}/gparted/gpartedbin  rPx,
   @{lib}/gpartedbin          rPx,
 
@@ -45,11 +48,16 @@ profile gparted @{exec_path} flags=(attach_disconnected) {
   /usr/local/bin/ r,
   /usr/local/sbin/ r,
 
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-gparted@@{hex32}.service/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-*-@{int}.scope/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-*-@{int}.scope/*/cpu.max r,
+
   @{PROC}/@{pids}/cmdline r,
   @{PROC}/@{pids}/stat r,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   profile udevadm {
     include <abstractions/base>
@@ -71,7 +79,7 @@ profile gparted @{exec_path} flags=(attach_disconnected) {
 
     ptrace (read),
 
-    @{bin}/killall5 mr,
+    @{sbin}/killall5 mr,
 
     @{PROC}/ r,
     @{PROC}/@{pids}/stat r,

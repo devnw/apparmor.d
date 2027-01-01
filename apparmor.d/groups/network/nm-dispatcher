@@ -2,9 +2,9 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-# TODO: rethink how the scripts should be managed
+# !!! warning "TODO: Rethink how the scripts should be handled"
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,6 +16,7 @@ profile nm-dispatcher @{exec_path} flags=(attach_disconnected) {
   include <abstractions/python>
 
   capability net_admin,
+  capability sys_admin, # optional: no audit
   capability sys_nice,
   capability sys_ptrace,
 
@@ -26,26 +27,33 @@ profile nm-dispatcher @{exec_path} flags=(attach_disconnected) {
   dbus send bus=system path=/org/freedesktop
        interface=org.freedesktop.DBus.ObjectManager
        member=GetManagedObjects
-       peer=(name=:*, label=NetworkManager),
+       peer=(name=@{busname}, label=NetworkManager),
+
+  dbus send bus=system path=/org/freedesktop/NetworkManager/Settings/@{int}
+       interface=org.freedesktop.NetworkManager.Settings.Connection
+       member=GetSettings
+       peer=(name=@{busname}, label=NetworkManager),
 
   @{exec_path} mr,
 
   @{sh_path}                rix,
+  @{bin}/{,e}grep           rix,
+  @{bin}/{m,g,}awk          rix,
   @{bin}/basename           rix,
   @{bin}/cat                rix,
   @{bin}/chown              rix,
   @{bin}/chronyc           rPUx,
+  @{bin}/cp                 rix,
+  @{bin}/cut                rix,
   @{bin}/date               rix,
-  @{bin}/gawk               rix,
-  @{bin}/grep               rix,
   @{bin}/id                 rix,
-  @{bin}/invoke-rc.d        rCx -> invoke-rc,
   @{bin}/logger             rix,
+  @{bin}/ls                 rix,
   @{bin}/mkdir              rix,
   @{bin}/mktemp             rix,
-  @{bin}/netconfig         rPUx,
+  @{sbin}/netconfig        rPUx,
   @{bin}/nmcli              rix,
-  @{python_path}            rix,
+  @{bin}/ping               rPx,
   @{bin}/readlink           rix,
   @{bin}/rm                 rix,
   @{bin}/run-parts          rCx -> run-parts,
@@ -53,7 +61,13 @@ profile nm-dispatcher @{exec_path} flags=(attach_disconnected) {
   @{bin}/systemctl          rCx -> systemctl,
   @{bin}/systemd-cat        rix,
   @{bin}/tr                 rix,
+  @{bin}/umount             rPx, # TODO: rCx,
+  @{bin}/wc                 rix,
+  @{sbin}/ip                rPx,
+  @{python_path}            rix,
+  @{sbin}/invoke-rc.d       rCx -> invoke-rc,
   /usr/share/tlp/tlp-readconfs  rPUx,
+  @{lib}/console-login-helper-messages/gensnippet_if PUx,
 
   @{lib}/NetworkManager/dispatcher.d/ r,
   @{lib}/NetworkManager/dispatcher.d/** rix,
@@ -70,9 +84,9 @@ profile nm-dispatcher @{exec_path} flags=(attach_disconnected) {
   / r,
 
         @{run}/chrony-dhcp/ rw,
+        @{run}/chrony-dhcp/*.sources rw,
         @{run}/ntp.conf.dhcp rw,
         @{run}/systemd/netif/leases/ r,
-        @{run}/systemd/notify rw,
         @{run}/tlp/{,*} rw,
   owner @{run}/ntp.conf.dhcp.@{rand6} rw,
 
@@ -101,7 +115,7 @@ profile nm-dispatcher @{exec_path} flags=(attach_disconnected) {
   profile invoke-rc {
     include <abstractions/base>
 
-    @{bin}/invoke-rc.d rm,
+    @{sbin}/invoke-rc.d rm,
     @{sh_path}       rix,
     @{bin}/basename  rix,
     @{bin}/ls        rix,

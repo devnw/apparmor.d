@@ -2,82 +2,125 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{domain} = org.gnome.Settings
+@{path} = /org/gnome/Settings
 
 @{exec_path} = @{bin}/gnome-control-center
 profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/avahi-observe>
+  include <abstractions/bus/session/org.gtk.vfs.Daemon>
+  include <abstractions/bus/system/org.freedesktop.hostname1>
+  include <abstractions/camera>
   include <abstractions/cups-client>
   include <abstractions/dconf-write>
+  include <abstractions/fontconfig-cache-write>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
   include <abstractions/gstreamer>
+  include <abstractions/ibus-strict>
+  include <abstractions/media-control>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/netlink>
   include <abstractions/p11-kit>
   include <abstractions/ssl_certs>
+  include <abstractions/sys/input>
+  include <abstractions/sys/power-supply>
   include <abstractions/thumbnails-cache-write>
+  include <abstractions/udev/input>
 
   network inet dgram,
   network inet6 dgram,
   network inet stream,
   network inet6 stream,
-  network netlink raw,
 
   signal send set=kill peer=unconfined,
   signal send set=kill peer=passwd,
-
-  unix (send, receive, connect) type=stream peer=(addr="@/home/*/.cache/ibus/dbus-????????", label=ibus-daemon),
 
   #aa:dbus own bus=session name=org.gnome.Settings
   #aa:dbus own bus=session name=org.bluez.obex.Agent1
 
   #aa:dbus talk bus=session name=org.bluez.obex label=obexd
+  #aa:dbus talk bus=session name=org.freedesktop.impl.portal.PermissionStore label=xdg-permission-store
+  #aa:dbus talk bus=session name=org.gnome.Identity label=goa-identity-service
   #aa:dbus talk bus=session name=org.gnome.Mutter label=gnome-shell
-  #aa:dbus talk bus=session name=org.gnome.SettingsDaemon.Color label=gsd-color
+  #aa:dbus talk bus=session name=org.gnome.OnlineAccounts label=goa-daemon
+  #aa:dbus talk bus=session name=org.gnome.SessionManager label="@{p_gnome_session}"
+  #aa:dbus talk bus=session name=org.gnome.SettingsDaemon.* label="gsd-*"
   #aa:dbus talk bus=session name=org.gnome.Shell label=gnome-shell
+  #aa:dbus talk bus=session name=org.gnome.Shell.Extensions label=gjs
 
-  #aa:dbus talk bus=system name=org.freedesktop.hostname1 label=systemd-hostnamed
+  #aa:dbus talk bus=system name=com.ubuntu.WhoopsiePreferences label=whoopsie-preferences
+  #aa:dbus talk bus=system name=net.hadess.SwitcherooControl label=switcheroo-control
+  #aa:dbus talk bus=system name=net.reactivated.Fprint.Manager label="@{p_fprintd}"
+  #aa:dbus talk bus=system name=org.bluez label=bluetoothd
+  #aa:dbus talk bus=system name=org.cups.cupsd.Notifier label=cups-notifier-dbus
+  #aa:dbus talk bus=system name=org.freedesktop.Accounts label="@{p_accounts_daemon}"
+  #aa:dbus talk bus=system name=org.freedesktop.bolt1 path=/org/freedesktop/bolt{,/**} label=boltd
+  #aa:dbus talk bus=system name=org.freedesktop.ColorManager label=colord
+  #aa:dbus talk bus=system name=org.freedesktop.fwupd path=/ label=fwupd
+  #aa:dbus talk bus=system name=org.freedesktop.hostname1 label="@{p_systemd_hostnamed}"
+  #aa:dbus talk bus=system name=org.freedesktop.locale1 label=label=systemd-localed
+  #aa:dbus talk bus=system name=org.freedesktop.login1 label="@{p_systemd_logind}"
+  #aa:dbus talk bus=system name=org.freedesktop.ModemManager1 label="@{p_ModemManager}"
   #aa:dbus talk bus=system name=org.freedesktop.NetworkManager label=NetworkManager
-  #aa:dbus talk bus=system name=org.freedesktop.UPower label=upowerd
+  #aa:dbus talk bus=system name=org.freedesktop.PolicyKit1 label="@{p_polkitd}"
+  #aa:dbus talk bus=system name=org.freedesktop.systemd1 label="@{p_systemd}"
+  #aa:dbus talk bus=system name=org.freedesktop.timedate1 label=systemd-timedated
+  #aa:dbus talk bus=system name=org.freedesktop.UDisks2 label=udisksd
+  #aa:dbus talk bus=system name=org.freedesktop.UPower label="@{p_upowerd}"
+  #aa:dbus talk bus=system name=org.freedesktop.UPower.PowerProfiles label=@{p_power_profiles_daemon}
+  #aa:dbus talk bus=system name=org.opensuse.CupsPkHelper.Mechanism label=cups-pk-helper-mechanism
+
+  # Get new/old interfaces signals from any other services
+  dbus send bus=system path=/{,org/freedesktop}
+       interface=org.freedesktop.DBus.ObjectManager
+       member=GetManagedObjects
+       peer=(name=@{busname}),
+  dbus receive bus=system path=/{,org/freedesktop}
+       interface=org.freedesktop.DBus.ObjectManager
+       member={InterfacesAdded,InterfacesRemoved}
+       peer=(name=@{busname}),
+
+  dbus receive bus=system path=/org/gnome/bluetooth/settings
+       interface=org.bluez.Agent1
+       member={AuthorizeService,Release,DisplayPasskey}
+       peer=(name=@{busname}, label=bluetoothd),
 
   @{exec_path} mr,
 
-  @{bin}/@{shells}     rUx,
+  @{shells_path}     rUx,
 
   @{bin}/gcm-viewer    rix,
-  @{bin}/grep          rix,
+  @{bin}/{,e}grep      rix,
   @{bin}/locale        rix,
   @{bin}/sed           rix,
   @{bin}/tecla         rPx,
 
-  @{bin}/bwrap                                   rCx -> bwrap,
   @{bin}/gkbd-keyboard-display                   rPx,
   @{bin}/gnome-software                          rPx,
-  @{bin}/openvpn                                 rPx,
+  @{bin}/lscpu                                   rPx,
   @{bin}/passwd                                  rPx,
   @{bin}/pkexec                                  rCx -> pkexec,
   @{bin}/software-properties-gtk                 rPx,
-  @{bin}/usermod                                 rPx,
+  @{bin}/update-manager                          rPx,
   @{lib}/{,@{multiarch}/}webkit{2,}gtk-*/WebKitNetworkProcess rix,
   @{lib}/cups/backend/snmp                       rPx,
   @{lib}/gnome-control-center-goa-helper         rPx,
   @{lib}/gnome-control-center-print-renderer     rPx,
+  @{sbin}/openvpn                                rPx,
+  @{sbin}/usermod                                rPx,
   /usr/share/language-tools/language2locale      rix,
   /usr/share/language-tools/language-options    rPUx,
 
   @{open_path}                                   rPx -> child-open-any,
 
-  /opt/**/share/icons/{,**} r,
-  /snap/*/@{int}/**.png r,
+  @{snap}/*/@{int}/**.@{icon_ext} r,
   /usr/share/backgrounds/{,**} r,
   /usr/share/cups/data/testprint r,
   /usr/share/firefox{,-esr}/browser/chrome/icons/{,**} r,
@@ -88,6 +131,7 @@ profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
   /usr/share/gnome-shell/search-providers/{,**} r,
   /usr/share/gnome/gnome-version.xml r,
   /usr/share/language-tools/main-countries r,
+  /usr/share/publicsuffix/{,**} r,
   /usr/share/thumbnailers/{,*} r,
   /usr/share/wallpapers/{,**} r,
   /usr/share/xml/iso-codes/{,**} r,
@@ -96,16 +140,16 @@ profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
   @{etc_ro}/security/pwquality.conf.d/{,**} r,
   /etc/machine-info r,
   /etc/rygel.conf r,
+  /etc/xdg/autostart/ r,
+  /etc/xdg/autostart/*.desktop r,
 
   /etc/fstab r,
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
 
   /var/cache/cracklib/cracklib_dict.* r,
   /var/cache/samba/ rw,
   /var/lib/AccountsService/icons/* r,
 
-  / r,
+  /usr/share/snapd/*.svg r,
 
   owner @{HOME}/.cat_installer/ca.pem r,
   owner @{HOME}/.cert/nm-openvpn/*.pem r,
@@ -117,16 +161,18 @@ profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
 
   owner @{user_config_dirs}/background rw,
   owner @{user_config_dirs}/gnome-control-center/{,**} rw,
-  owner @{user_config_dirs}/ibus/bus/ r,
   owner @{user_config_dirs}/ibus/bus/@{hex32}-unix-{,wayland-}@{int} r,
-  owner @{user_config_dirs}/mimeapps.list{,.@{rand6}} rw,
+  owner @{user_config_dirs}/mimeapps.list w,
+  owner @{user_config_dirs}/mimeapps.list.@{rand6} rw,
   owner @{user_config_dirs}/rygel.conf{,.@{rand6}} rw,
 
-  owner @{user_games_dirs}/**.png r,
+        @{system_games_dirs}/**.@{icon_ext} r,
+  owner @{user_games_dirs}/**.@{icon_ext} r,
 
   owner @{user_share_dirs}/backgrounds/{,**} rw,
   owner @{user_share_dirs}/gnome-remote-desktop/ w,
   owner @{user_share_dirs}/gnome-remote-desktop/rdp-tls.{crt,key}{,.@{rand6}} rw,
+  owner @{user_share_dirs}/gnome-shell/session-active-history.json r,
   owner @{user_share_dirs}/icc/{,edid-*} r,
 
   owner @{tmp}/@{hex12}@{h} rw,
@@ -142,30 +188,20 @@ profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
   owner @{run}/user/@{uid}/gvfsd/socket-@{rand8} rw,
 
   @{run}/udev/data/+dmi:* r,              # for motherboard info
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
   @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
-  @{run}/udev/data/c13:@{int} r,          # for /dev/input/*
-  @{run}/udev/data/c@{dynamic}:@{int} r,  # For dynamic assignment range 234 to 254, 384 to 511
-  @{run}/udev/data/n@{int} r,
+  @{run}/udev/data/n@{int} r,             # For network interfaces
 
-  @{sys}/bus/ r,
-  @{sys}/class/ r,
-  @{sys}/class/input/ r,
-  @{sys}/devices/**/{name,vendor,product,uevent} r,
-  @{sys}/devices/**/power_supply/{,**} r,
-  @{sys}/devices/platform/**/uevent r,
-  @{sys}/devices/virtual/**/uevent r,
+  @{sys}/devices/**/name r,
+  @{sys}/devices/**/product r,
+  @{sys}/devices/**/uevent r,
+  @{sys}/devices/**/vendor r,
   @{sys}/devices/virtual/dmi/id/chassis_type r,
   @{sys}/devices/virtual/thermal/thermal_zone@{int}/hwmon@{int}/temp* r,
   @{sys}/firmware/acpi/pm_profile r,
 
-        @{sys}/fs/cgroup/user.slice/cpu.max r,
-        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/cpu.max r,
-        @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/cpu.max r,
   owner @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/{,**} rw,
 
         @{PROC}/cmdline r,
-        @{PROC}/sys/net/ipv6/conf/all/disable_ipv6 r,
         @{PROC}/zoneinfo r,
         @{PROC}/1/cgroup r,
   owner @{PROC}/@{pid}/cgroup r,
@@ -176,22 +212,7 @@ profile gnome-control-center @{exec_path} flags=(attach_disconnected) {
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/stat r,
   owner @{PROC}/@{pid}/statm r,
-  owner @{PROC}/@{pid}/task/*/comm rw,
-
-  /dev/ r,
-  /dev/media@{int} r,
-  /dev/video@{int} rw,
-
-  deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,
-
-  profile bwrap flags=(attach_disconnected) {
-    include <abstractions/base>
-    include <abstractions/common/bwrap>
-
-    @{bin}/bwrap mr,
-
-    include if exists <local/gnome-control-center_bwrap>
-  }
+  owner @{PROC}/@{pid}/task/@{tid}/comm rw,
 
   profile pkexec {
     include <abstractions/base>

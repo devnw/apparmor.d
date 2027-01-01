@@ -2,18 +2,18 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,@{multiarch}/}tumbler-1/tumblerd
 profile tumblerd @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
   include <abstractions/desktop>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/gstreamer>
   include <abstractions/nameservice-strict>
+  include <abstractions/cgroup-limits>
   include <abstractions/thumbnails-cache-write>
 
   #aa:dbus own bus=session name=org.freedesktop.thumbnails.Cache1
@@ -34,8 +34,6 @@ profile tumblerd @{exec_path} {
   owner /tmp/tumbler-@{rand6}.??? w,
 
   owner @{PROC}/@{pid}/mountinfo r,
-
-  /dev/ r,
 
   include if exists <local/tumblerd>
 }

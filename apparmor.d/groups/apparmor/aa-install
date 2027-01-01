@@ -1,0 +1,58 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2026 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/aa-install
+profile aa-install @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/golang-strict>
+
+  capability dac_read_search,
+
+  @{exec_path} mr,
+
+  @{bin}/journalctl        Px -> child-journalctl-read,
+  @{bin}/systemctl         Cx -> systemctl,
+  @{sbin}/apparmor_parser  Px,
+
+  /usr/share/apparmor.d/** r,
+  /usr/share/apparmor/** r,
+
+  /etc/apparmor.d/** rw,
+  /etc/apparmor/*.d/** r,
+  /etc/apparmor/install.db rw,
+  /etc/apparmor/modes r,
+  /etc/apparmor/systemd/ rw,
+  /etc/apparmor/systemd/install.db rw,
+  /etc/os-release r,
+  /etc/systemd/system/*.service.d/ rw,
+  /etc/systemd/system/*.service.d/apparmor.conf rw,
+
+  / r,
+  /**/ r,
+
+  owner /tmp/aa-install@{int}/{,**} rw,
+
+  profile systemctl {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+
+    capability net_admin,
+    capability sys_resource,
+
+    signal send set=(cont term) peer=systemd-tty-ask-password-agent,
+
+    @{bin}/systemd-tty-ask-password-agent Px,
+
+    include if exists <local/aa-install_systemctl>
+  }
+
+  include if exists <local/aa-install>
+}
+
+# vim:syntax=apparmor

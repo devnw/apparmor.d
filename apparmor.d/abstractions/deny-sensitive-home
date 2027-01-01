@@ -2,16 +2,17 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-# DO NOT USE IT WITHOUT EXPLICIT AUTHORISATION FROM THE PROJECT MAINTAINER
-
 # Per the first rule of this project:
-# As these are mandatory access control policies only what it explicitly required
-# should be authorized. Meaning, you should not allow everything (or a large area)
-# and blacklist some sub area.
-
+#
+# !!! quote
+#
+#     As these are mandatory access control policies only what it explicitly required
+#     should be authorized. Meaning, you should not allow everything (or a large area)
+#     and blacklist some sub area.
+#
 # The only legitimate use in this project is for file browser and search engine.
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
 
   # User defined private directories
   deny @{HOMEDIRS}/**/@{XDG_PRIVATE_DIR}/{,**}  mrxwlk,
@@ -19,7 +20,10 @@
   deny @{user_private_dirs}/{,**}               mrxwlk,
 
   # Files with secret paswords and tokens
-  deny @{HOME}/.*age*{,/{,**}}            mrwkl,
+  deny @{HOME}/.age{,/{,**}}             mrwkl,
+  deny @{HOME}/.age-*{,/{,**}}           mrwkl,
+  deny @{HOME}/.rage{,/{,**}}            mrwkl,
+  deny @{HOME}/*.age                     mrwkl,
   deny @{HOME}/.*aws*{,/{,**}}            mrwkl,
   deny @{HOME}/.*cert*{,/{,**}}           mrwkl,
   deny @{HOME}/.*key*{,/{,**}}            mrwkl,
@@ -30,8 +34,8 @@
   deny @{HOME}/.*yubi*{,/{,**}}           mrwkl,
   deny @{HOME}/.aws/{,**}                 mrwkl,
   deny @{HOME}/.kde{,4}/share/apps/kwallet/{,**} mrwkl,
-  deny @{HOME}/@{XDG_GPG_DIR}/{,**}       mrwkl,
-  deny @{HOME}/@{XDG_SSH_DIR}/{,**}       mrwkl,
+  deny @{user_gpg_dirs}/{,**}       mrwkl,
+  deny @{user_ssh_dirs}/{,**}       mrwkl,
   deny @{run}/user/@{uid}/keyring**       mrwkl,
   deny @{user_config_dirs}/*-store/{,**}  mrwkl,
   deny @{user_passwordstore_dirs}/{,**}   mrwkl,

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,15 +12,21 @@ include <tunables/global>
 profile virt-manager @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
+  include <abstractions/camera>
+  include <abstractions/cgroup-limits>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/devices-usb>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/gstreamer>
+  include <abstractions/gvfs>
+  include <abstractions/media-control>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
   include <abstractions/ssl_certs>
+  include <abstractions/sys/hwmon-fan>
+  include <abstractions/sys/hwmon-temp>
   include <abstractions/thumbnails-cache-read>
   include <abstractions/user-download-strict>
 
@@ -28,34 +34,34 @@ profile virt-manager @{exec_path} flags=(attach_disconnected) {
   network inet6 stream,
   network netlink raw,
 
+  unix type=stream peer=(label=libvirt-*),
+  unix type=stream peer=(label=libvirtd),
+
+  #aa:dbus own bus=session name=org.virt-manager.virt-manager
+
   @{exec_path} rix,
 
   @{sh_path}        rix,
   @{python_path}    rix,
   @{lib}/@{python_name}/site-packages/__pycache__/guestfs.cpython-@{int}.pyc.@{int} w,
 
-  @{bin}/ r,
   @{bin}/env       rix,
   @{bin}/getfacl   rix,
   @{bin}/setfacl   rix,
 
-  @{bin}/libvirtd                          rPx,
   @{bin}/ssh                               rPx,
+  @{bin}/virtqemud                        rPUx,
   @{lib}/spice-client-glib-usb-acl-helper  rPx,
+  @{sbin}/libvirtd                         rPx,
 
   @{open_path}     rPx -> child-open,
 
-  /usr/share/gtksourceview-4/{,**} r,
-  /usr/share/ladspa/rdf/{,ladspa.rdfs} r,
   /usr/share/misc/*.ids r,
   /usr/share/osinfo/{,**} r,
   /usr/share/pci.ids r,
   /usr/share/virt-manager/{,**} r,
   /usr/share/virtio/{,*} r,
   /var/lib/usbutils/*.ids r,
-
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
 
   /etc/fstab r,
   /etc/libnl/classid r,
@@ -70,37 +76,38 @@ profile virt-manager @{exec_path} flags=(attach_disconnected) {
   owner @{HOME}/ r,
   owner @{user_cache_dirs}/virt-manager/{,**} rw,
 
+  # User's osinfo
+  owner @{user_config_dirs}/osinfo/{,**} r,
+
   # User VM images
+        @{user_vm_dirs}/{,**} rw,
   owner @{user_share_dirs}/ r,
   owner @{user_share_dirs}/libvirt/{,**} rw,
-  owner @{user_vm_dirs}/{,**} rw,
 
+  owner /tmp/#@{int} rw,
+
+  owner @{run}/user/@{uid}/libvirt/ rw,
   owner @{run}/user/@{uid}/libvirt/libvirtd.lock rwk,
+  owner @{run}/user/@{uid}/libvirt/virtqemud-sock rw,
   owner @{run}/user/@{uid}/libvirt/virtqemud.lock rwk,
 
+  @{run}/libvirt/libvirt-sock rw,
   @{run}/mount/utab r,
-  @{run}/udev/data/c@{dynamic}:@{int} r,  # For dynamic assignment range 234 to 254, 384 to 511
 
-  @{sys}/devices/**/hwmon/**/{,name,temp*,fan*} r,
+  @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
+
+  @{sys}/devices/@{pci_bus}/uevent r,
   @{sys}/devices/virtual/drm/ttm/uevent r,
-  @{sys}/fs/cgroup/user.slice/cpu.max r,
-  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/cpu.max r,
-  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/session-@{word}.scope/cpu.max r,
 
         @{PROC}/@{pids}/net/route r,
-  owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
   owner @{PROC}/@{pid}/stat r,
 
-  /dev/media@{int} r,
-  /dev/video@{int} rw,
-
   # Silence the noise
   deny /usr/share/virt-manager/{,**} w,
-  deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,
 
   include if exists <local/virt-manager>
 }

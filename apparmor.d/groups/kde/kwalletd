@@ -3,21 +3,24 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/kwalletd{5,6}
-profile kwalletd @{exec_path} {
+profile kwalletd @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
   include <abstractions/audio-client>
+  include <abstractions/common/kde>
   include <abstractions/consoles>
   include <abstractions/fontconfig-cache-read>
-  include <abstractions/graphics>
-  include <abstractions/gtk>
-  include <abstractions/kde-strict>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-compose-cache-write>
+  include <abstractions/qt-compose-cache-write>
+
+  #aa:dbus own bus=session name=org.freedesktop.secrets
+  #aa:dbus own bus=session name=org.kde.kwalletd{,5,6,7,8} path=/**
+
+  #aa:dbus talk bus=session name=org.kde.secretservicecompat path=/org/freedesktop/secrets/**  label=ksecretd
 
   @{exec_path} mr,
 
@@ -25,19 +28,10 @@ profile kwalletd @{exec_path} {
   @{bin}/gpg{,2} rCx -> gpg,
   @{bin}/gpgsm   rCx -> gpg,
 
-  /usr/share/color-schemes/{,**} r,
+  owner @{user_config_dirs}/kwalletrc@{atomic} rwlk,
+  owner @{user_config_dirs}/Kvantum/{,**} r,
 
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
-
-  owner @{user_config_dirs}/#@{int} rw,
-  owner @{user_config_dirs}/breezerc r,
-  owner @{user_config_dirs}/kwalletrc r,
-  owner @{user_config_dirs}/kwalletrc rwl -> @{user_config_dirs}/#@{int},
-  owner @{user_config_dirs}/kwalletrc.lock rwk,
-
-  owner @{user_share_dirs}/kwalletd/ rw,
-  owner @{user_share_dirs}/kwalletd/** rwkl -> @{user_share_dirs}/kwalletd/#@{int},
+  owner @{run}/user/@{uid}/kwallet{5,6}.socket rw,
 
   owner @{tmp}/kwalletd5.* rw,
 
@@ -53,8 +47,8 @@ profile kwalletd @{exec_path} {
     @{bin}/gpg{,2} mr,
     @{bin}/gpgsm mr,
 
-    owner @{HOME}/@{XDG_GPG_DIR}/ rw,
-    owner @{HOME}/@{XDG_GPG_DIR}/** rwkl -> @{HOME}/@{XDG_GPG_DIR}/**,
+    owner @{user_gpg_dirs}/ rw,
+    owner @{user_gpg_dirs}/** rwlk -> @{user_gpg_dirs}/**,
 
     include if exists <local/kwalletd_gpg>
   }

@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,14 +13,12 @@ profile akonadi_newmailnotifier_agent @{exec_path} {
   include <abstractions/kde-strict>
   include <abstractions/nameservice-strict>
 
+  ptrace read peer=akonadi_control,
+
   @{exec_path} mr,
 
   /usr/share/akonadi/plugins/serializer/{,*.desktop} r,
 
-  /etc/machine-id r,
-
-  owner @{user_config_dirs}/#@{int} rw,
-  owner @{user_config_dirs}/akonadi_newmailnotifier_agentrc r,
   owner @{user_config_dirs}/akonadi/ rw,
   owner @{user_config_dirs}/akonadi/** rwlk -> @{user_config_dirs}/akonadi/**,
   owner @{user_config_dirs}/emaildefaults r,

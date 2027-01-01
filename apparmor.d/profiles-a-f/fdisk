@@ -3,20 +3,23 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/fdisk
+@{exec_path} = @{sbin}/fdisk
 profile fdisk @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/disks-write>
 
+  capability dac_read_search,
   capability sys_admin,
   capability sys_rawio,
 
   @{exec_path} mr,
+
+  /usr/share/terminfo/** r,
 
   /etc/terminal-colors.d/fdisk.disable r,
 

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -20,31 +20,40 @@ profile journalctl @{exec_path} flags=(attach_disconnected) {
   capability net_admin,
   capability sys_resource,
 
-  signal (receive) set=(term) peer=cockpit-bridge,
-  signal (send) peer=child-pager,
+  network netlink raw,
+
+  signal receive set=kill peer=snapd,
+  signal receive set=term peer=cockpit-bridge,
+  signal send peer=child-pager,
+
+  ptrace read peer=@{p_systemd},
 
   @{exec_path} mr,
 
   @{pager_path} rPx -> child-pager,
 
+  @{bin}/* r,
+  @{sbin}/* r,
+
   /var/lib/dbus/machine-id r,
   /etc/machine-id r,
 
-  /var/lib/systemd/catalog/database rw,
+  /var/lib/systemd/catalog/ w,
   /var/lib/systemd/catalog/.#database* rw,
+  /var/lib/systemd/catalog/database rw,
 
-  /var/log/dmesg w,
+  @{log}/dmesg w,
 
-        /{run,var}/log/journal/ r,
-        /{run,var}/log/journal/@{hex32}/ r,
-        /{run,var}/log/journal/@{hex32}/system.journal* r,
-        /{run,var}/log/journal/@{hex32}/system@@{hex}-@{hex}.journal* rw,
-        /{run,var}/log/journal/@{hex32}/system@@{hex32}-@{hex16}-@{hex16}.journal* rw,
-        /{run,var}/log/journal/@{hex32}/user-@{hex}.journal* rw,
-        /{run,var}/log/journal/@{hex32}/user-@{uid}@@{hex}-@{hex}.journal* rw,
-        /{run,var}/log/journal/@{hex32}/user-@{uid}@@{hex32}-@{hex16}-@{hex16}.journal* rw,
-  owner /{run,var}/log/journal/@{hex32}/fss wl -> /var/log/journal/@{hex32}/fss.tmp.*,
-  owner /{run,var}/log/journal/@{hex32}/fss.tmp.* rw,
+        @{log}/journal/ r,
+        @{log}/journal/@{hex32}/ r,
+        @{log}/journal/@{hex32}/system.journal* r,
+        @{log}/journal/@{hex32}/system@@{hex}-@{hex}.journal* rw,
+        @{log}/journal/@{hex32}/system@@{hex32}-@{hex16}-@{hex16}.journal* rw,
+        @{log}/journal/@{hex32}/user-@{hex}.journal* rw,
+        @{log}/journal/@{hex32}/user-@{uid}@@{hex}-@{hex}.journal* rw,
+        @{log}/journal/@{hex32}/user-@{uid}@@{hex32}-@{hex16}-@{hex16}.journal* rw,
+  owner @{log}/journal/@{hex32}/fss wl -> @{log}/journal/@{hex32}/fss.tmp.*,
+  owner @{log}/journal/@{hex32}/fss.tmp.* rw,
   owner /var/tmp/#@{int} rw,
 
   @{run}/host/container-manager r,
@@ -53,9 +62,9 @@ profile journalctl @{exec_path} flags=(attach_disconnected) {
         @{PROC}/sys/fs/nr_open r,
   owner @{PROC}/@{pid}/cgroup r,
 
-  deny @{user_share_dirs}/gvfs-metadata/* r,
   deny network inet stream,
   deny network inet6 stream,
+  deny @{user_share_dirs}/gvfs-metadata/* r,
 
   include if exists <local/journalctl>
 }

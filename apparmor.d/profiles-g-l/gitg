@@ -2,18 +2,17 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/gitg
 profile gitg @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.secrets>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/nameservice-strict>
+  include <abstractions/secrets-service>
   include <abstractions/ssl_certs>
 
   network inet dgram,
@@ -27,7 +26,7 @@ profile gitg @{exec_path} {
   /usr/share/gitg/{,**} r,
 
   owner @{user_projects_dirs}/   rw,
-  owner @{user_projects_dirs}/** rwkl -> @{user_projects_dirs}/**,
+  owner @{user_projects_dirs}/** rwlk -> @{user_projects_dirs}/**,
   owner @{user_projects_dirs}/**/.git/hooks/* rix,
 
   owner @{user_config_dirs}/git/{,*} rw,

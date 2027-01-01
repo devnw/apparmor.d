@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,9 +18,8 @@ profile hbbr @{exec_path} {
   owner @{PROC}/@{pid}/cgroup r,
 
   owner /var/lib/rustdesk-server/ r,
+  owner /var/lib/rustdesk-server/id_ed25519 r,
   owner /var/lib/rustdesk-server/id_ed25519.pub r,
-  # Unknown non-essential purpose
-#  owner /var/lib/rustdesk-server/id_ed25519 r,
 
   include if exists <local/hbbr>
 }

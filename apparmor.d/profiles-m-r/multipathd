@@ -2,11 +2,11 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/multipathd
+@{exec_path} = @{sbin}/multipathd
 profile multipathd @{exec_path} {
   include <abstractions/base>
   include <abstractions/disks-read>
@@ -20,7 +20,8 @@ profile multipathd @{exec_path} {
 
   network netlink raw,
 
-  unix (send, receive, connect) type=stream peer=(addr="@/org/kernel/linux/storage/multipathd"),
+  unix type=stream peer=(addr="@/org/kernel/linux/storage/multipathd"),
+  unix type=stream addr=@/org/kernel/linux/storage/multipathd,
 
   @{exec_path} mr,
 
@@ -30,10 +31,13 @@ profile multipathd @{exec_path} {
   /etc/systemd/system/ r,
 
   @{run}/multipathd.pid rwk,
-  @{run}/systemd/notify w,
+  @{run}/multipathd.socket rw,
 
   @{sys}/bus/ r,
   @{sys}/class/ r,
+  @{sys}/devices/**/uevent r,
+  @{sys}/devices/platform/**/recovery_tmo w,
+  @{sys}/module/*/parameters/multipath r,
 
         @{PROC}/devices r,
         @{PROC}/sys/fs/nr_open r,

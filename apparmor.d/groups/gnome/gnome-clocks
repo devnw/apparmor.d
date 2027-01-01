@@ -2,24 +2,26 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
+@{path} = /org/gnome/clocks
+
 @{exec_path} = @{bin}/gnome-clocks
-profile gnome-clocks @{exec_path} {
+profile gnome-clocks @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
   include <abstractions/common/gnome>
   include <abstractions/gstreamer>
+  include <abstractions/localization>
   include <abstractions/nameservice-strict>
+  include <abstractions/search-provider>
 
   network netlink raw,
 
-  #aa:dbus own bus=session name=org.gnome.clocks interface+=org.gtk.Actions
+  #aa:dbus own bus=session name=org.gnome.clocks.SearchProvider
+  #aa:dbus own bus=session name=org.gnome.clocks
 
   @{exec_path} mr,
   @{open_path}  rPx -> child-open-help,

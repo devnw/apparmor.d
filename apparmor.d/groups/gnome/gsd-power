@@ -2,83 +2,54 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gsd-power
 profile gsd-power @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/consoles>
   include <abstractions/audio-client>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/net.hadess.PowerProfiles>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.hostname1>
-  include <abstractions/bus/org.freedesktop.login1.Session>
-  include <abstractions/bus/org.freedesktop.login1>
-  include <abstractions/bus/org.freedesktop.systemd1>
-  include <abstractions/bus/org.freedesktop.UPower>
-  include <abstractions/bus/org.gnome.Mutter.IdleMonitor>
-  include <abstractions/bus/org.gnome.ScreenSaver>
-  include <abstractions/bus/org.gnome.SessionManager>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/backlight>
+  include <abstractions/bus/system/net.hadess.SensorProxy>
+  include <abstractions/bus/system/org.freedesktop.hostname1>
+  include <abstractions/bus/system/org.freedesktop.login1>
+  include <abstractions/bus/system/org.freedesktop.systemd1>
+  include <abstractions/consoles>
   include <abstractions/dconf-write>
   include <abstractions/fontconfig-cache-write>
   include <abstractions/gnome-strict>
   include <abstractions/nameservice-strict>
+  include <abstractions/power-profiles>
+  include <abstractions/screensaver>
+  include <abstractions/session-manager>
+  include <abstractions/upower-control>
 
   network inet stream,
   network netlink raw,
 
-  signal (receive) set=(term, hup) peer=gdm*,
+  signal receive set=(term, hup) peer=gdm*,
 
   #aa:dbus own bus=session name=org.gnome.SettingsDaemon.Power
 
   #aa:dbus talk bus=session name=org.gnome.Mutter.DisplayConfig label=gnome-shell
+  #aa:dbus talk bus=session name=org.gnome.Shell.Brightness label=gnome-shell
+  #aa:dbus talk bus=system name=org.freedesktop.UPower.PowerProfiles label=power-profiles-daemon
 
-  dbus send bus=system path=/org/freedesktop/UPower/KbdBacklight
-       interface=org.freedesktop.UPower.KbdBacklight
-       member=GetBrightness
-       peer=(name=:*, label=upowerd),
-
-  dbus receive bus=session path=/org/gtk/Settings
-       interface=org.freedesktop.DBus.Properties
-       member=PropertiesChanged
-       peer=(name=:*, label=gsd-xsettings),
+  dbus send bus=system path=/org/freedesktop/login1
+       interface=org.freedesktop.login1.Manager
+       member=Suspend
+       peer=(name=@{busname}, label="@{p_systemd_logind}"),
 
   @{exec_path} mr,
 
-  /usr/share/dconf/profile/gdm r,
-  /usr/share/gdm/greeter-dconf-defaults r,
-
-  owner @{GDM_HOME}/greeter-dconf-defaults r,
-  owner @{gdm_config_dirs}/dconf/user r,
-
-  @{run}/udev/data/+backlight:* r,
   @{run}/udev/data/+drm:card@{int}-* r,   # For screen outputs
-  @{run}/udev/data/+leds:* r,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   @{sys}/bus/ r,
-  @{sys}/class/ r,
-  @{sys}/class/backlight/ r,
 
-  @{sys}/devices/@{pci}/*_backlight/{,max_,actual_}brightness rw,
-  @{sys}/devices/@{pci}/*_backlight/{uevent,type,enabled} r,
-  @{sys}/devices/@{pci}/backlight/**/{,max_,actual_}brightness rw,
-  @{sys}/devices/@{pci}/backlight/**/{uevent,type,enabled} r,
-  @{sys}/devices/@{pci}/backlight/**/brightness rw,
   @{sys}/devices/@{pci}/class r,
-  @{sys}/devices/@{pci}/drm/card@{int}/**/{,max_,actual_}brightness rw,
-  @{sys}/devices/@{pci}/drm/card@{int}/**/{uevent,type,enabled} r,
-  @{sys}/devices/@{pci}/drm/card@{int}/**/brightness rw,
-  @{sys}/devices/**/leds/**/{,max_,actual_}brightness rw,
-  @{sys}/devices/**/leds/**/{uevent,type,enabled} r,
-  @{sys}/devices/**/leds/**/brightness_hw_changed r,
 
         @{PROC}/cmdline r,
         @{PROC}/sys/kernel/osrelease r,

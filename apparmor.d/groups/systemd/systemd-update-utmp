@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,6 +16,8 @@ profile systemd-update-utmp @{exec_path} flags=(attach_disconnected) {
   capability net_admin,
 
   network netlink raw,
+
+  ptrace read peer=@{p_systemd},
 
   unix bind type=stream addr=@@{udbus}/bus/systemd-update-/,
 

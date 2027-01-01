@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,8 +11,9 @@ include <tunables/global>
 profile systemd-hostnamed @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/common/systemd>
+  include <abstractions/sys/dmi-full>
 
   capability sys_admin,  # To set a hostname
 
@@ -24,7 +25,7 @@ profile systemd-hostnamed @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  @{etc_rw}/.#hostname* rw,
+  @{etc_rw}/.#hostname@{hex16} rw,
   @{etc_rw}/hostname rw,
   /etc/.#machine-info@{hex16} rw,
   /etc/.#machine-info@{rand6} rw,
@@ -32,23 +33,17 @@ profile systemd-hostnamed @{exec_path} flags=(attach_disconnected) {
   /etc/machine-info rw,
   /etc/os-release r,
 
-  @{att}/@{run}/systemd/notify rw,
-
   @{run}/systemd/default-hostname rw,
   @{run}/udev/data/+dmi:* r,              # for motherboard info
 
-  @{sys}/devices/virtual/dmi/id/ r,
-  @{sys}/devices/virtual/dmi/id/bios_date r,
-  @{sys}/devices/virtual/dmi/id/bios_vendor r,
-  @{sys}/devices/virtual/dmi/id/bios_version r,
-  @{sys}/devices/virtual/dmi/id/board_vendor r,
-  @{sys}/devices/virtual/dmi/id/chassis_type r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/product_version r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
   @{sys}/devices/virtual/dmi/id/uevent r,
   @{sys}/firmware/acpi/pm_profile r,
   @{sys}/firmware/dmi/entries/*/raw r,
+
+  @{PROC}/@{pid}/cgroup r,
+  @{PROC}/pressure/cpu r,
+  @{PROC}/pressure/io r,
+  @{PROC}/pressure/memory r,
 
   /dev/vsock r,
 

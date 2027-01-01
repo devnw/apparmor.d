@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,11 +11,13 @@ profile evolution-addressbook-factory @{exec_path} {
   include <abstractions/base>
   include <abstractions/bus-session>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.locale1>
-  include <abstractions/bus/org.freedesktop.NetworkManager>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/session/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/system/org.freedesktop.locale1>
   include <abstractions/dconf-write>
+  include <abstractions/gschemas>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/network/netlink>
   include <abstractions/p11-kit>
   include <abstractions/ssl_certs>
 
@@ -23,45 +25,27 @@ profile evolution-addressbook-factory @{exec_path} {
   network inet6 stream,
   network inet dgram,
   network inet6 dgram,
-  network netlink raw,
 
-  #aa:dbus own bus=session name=org.gnome.evolution.dataserver.AddressBook@{int}
+  #aa:dbus own bus=session name=org.gnome.evolution.dataserver.AddressBook{,@{u8},Cursor,View,Factory} path=/org/gnome/evolution/dataserver/Subprocess{,/**}
+  #aa:dbus own bus=session name=org.gnome.evolution.dataserver.AddressBook{,@{u8},Cursor,View,Factory}
 
-  dbus (send, receive) bus=session path=/org/gnome/evolution/dataserver/**
-       interface=org.gnome.evolution.dataserver.*
-       peer=(name=:*),
-
-  dbus send bus=session path=/org/gnome/evolution/dataserver/**
-       interface=org.gnome.evolution.dataserver.*
-       peer=(name=org.freedesktop.DBus, label=evolution-*),
-
-  dbus (send, receive) bus=session path=/org/gnome/evolution/dataserver/**
-       interface=org.freedesktop.DBus.Properties
-       peer=(name=:*, label=evolution-*),
-
-  dbus send bus=session path=/org/gnome/evolution/dataserver/SourceManager
-       interface=org.freedesktop.DBus.ObjectManager
-       member=GetManagedObjects
-       peer=(name=:*, label=evolution-source-registry),
-
-  dbus send bus=session path=/org/gnome/evolution/dataserver/**
-       interface=org.freedesktop.DBus.Properties
-       member=PropertiesChanged
-       peer=(name=org.freedesktop.DBus, label=evolution-calendar-factory),
+  #aa:dbus talk bus=session name=org.gnome.evolution.dataserver.{Source,Sources@{int}} path=/org/gnome/evolution/dataserver/SourceManager{,/**} label=evolution-source-registry
 
   dbus receive bus=session
        interface=org.freedesktop.DBus.Introspectable
        member=Introspect
-       peer=(name=:*, label=gnome-shell),
+       peer=(name=@{busname}, label="{gnome-shell,gnome-extension}"),
 
   @{exec_path} mr,
   @{exec_path}-subprocess rix,
 
-  /usr/share/glib-2.0/schemas/gschemas.compiled r,
   /usr/share/icu/@{int}.@{int}/*.dat r,
 
-  owner @{user_share_dirs}/evolution/{,**} rwk,
+  owner @{desktop_cache_dirs}/evolution/addressbook/{,**} rwk,
+  owner @{desktop_share_dirs}/evolution/{,**} rwk,
+
   owner @{user_cache_dirs}/evolution/addressbook/{,**} rwk,
+  owner @{user_share_dirs}/evolution/{,**} rwk,
 
   @{PROC}/sys/kernel/osrelease r,
   @{PROC}/cmdline r,

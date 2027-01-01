@@ -1,0 +1,113 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{lib}/{openssh,ssh}/sshd-session
+profile sshd-session @{exec_path} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/authentication>
+  include <abstractions/bus-system>
+  include <abstractions/consoles>
+  include <abstractions/hosts_access>
+  include <abstractions/nameservice-strict>
+  include <abstractions/network/netlink>
+  include <abstractions/network/udp>
+  include <abstractions/wutmp>
+
+  if ${RBAC} {
+    #aa:only abi>=5
+    include <mappings/sshd>
+  }
+
+  capability audit_write,
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability setgid,
+  capability setuid,
+  capability sys_chroot,
+  capability sys_resource,
+
+  # sshd doesn't require net_admin. libpam-systemd tries to
+  # use it if available to set the send/receive buffers size,
+  # but will fall back to a non-privileged version if it fails.
+  deny capability net_admin,
+
+  # Connected socket inherited from sshd, and TCP forwarding on any port
+  network tcp,
+
+  unix type=stream peer=(label=sshd),
+  unix type=stream peer=(label=sshd-auth),
+
+  dbus send bus=system path=/org/freedesktop/login1
+       interface=org.freedesktop.login1.Manager
+       member={CreateSession,ReleaseSession,CreateSessionWithPIDFD}
+       peer=(name=org.freedesktop.login1, label="@{p_systemd_logind}"),
+
+  dbus send bus=system path=/org/freedesktop/home1
+       interface=org.freedesktop.home1.Manager
+       member=GetUserRecordByName
+       peer=(name=org.freedesktop.home1, label="@{p_systemd_homed}"),
+
+  @{exec_path} mr,
+
+  if not ${RBAC} {
+    @{shells_path}                 Ux,
+  }
+
+  @{bin}/userdbctl                   Px,
+  @{bin}/homectl                     Px,
+  @{lib}/{openssh,ssh}/sshd-auth     Px,
+
+  @{etc_rw}/motd r,
+  @{etc_rw}/motd.d/{,**} r,
+  @{etc_rw}/locale.conf r,
+  /etc/issue.net r,
+  /etc/legal r,
+  /etc/motd r,
+  /etc/shells r,
+  /etc/ssh/authorized_keys.d/* r,
+  /etc/ssh/moduli r,
+
+  /etc/machine-id r,
+  /var/lib/dbus/machine-id r,
+
+  /var/lib/wtmpdb/ w,
+
+  / r,
+
+  owner @{user_ssh_dirs}/authorized_keys{,.*} r,
+
+  owner @{user_cache_dirs}/{,motd*} rw,
+
+  @{att}@{run}/systemd/sessions/@{int}.ref w,
+
+        @{run}/cockpit/active.issue r,
+        @{run}/faillock/@{user} rwk,
+        @{run}/motd.d/{,*} r,
+        @{run}/motd.dynamic rw,
+        @{run}/motd.dynamic.new rw,
+        @{run}/nologin r,
+        @{run}/systemd/io.systemd.Login rw,
+
+        @{PROC}/1/limits r,
+  owner @{PROC}/@{pid}/loginuid rw,
+  owner @{PROC}/@{pid}/uid_map r,
+
+  /dev/ptmx rw,
+  /dev/pts/@{u16} rw,
+
+  #aa:only test
+  owner @{tmp}/ssh-@{rand10}/{,agent.@{int}} rw,
+
+  include if exists <local/sshd-session>
+}
+
+# vim:syntax=apparmor

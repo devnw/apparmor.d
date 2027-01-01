@@ -3,31 +3,42 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-  # The fontconfig cache can be generated via the following command:
-  #   $ fc-cache -f -v
-  # There's no need to give apps the ability to create cache for their own. Apps can generate the
-  # fontconfig cache if some cache files are missing, so if this behavior is desirable, you can use
-  # the "fontconfig-cache-write" abstraction.
+# See <abstractions/fontconfig-cache> for documentation.
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
+
+  include <abstractions/fontconfig-cache>
+
+       owner @{DESKTOP_HOME}/fontconfig/ r,
+       owner @{DESKTOP_HOME}/fontconfig/@{hex32}-@{arch}.cache-@{u8}{,.NEW,.LCK,.TMP-*} r,
+  deny       @{DESKTOP_HOME}/fontconfig/ w,
+  deny       @{DESKTOP_HOME}/fontconfig/** w,
+
+       owner @{desktop_cache_dirs}/fontconfig/ r,
+       owner @{desktop_cache_dirs}/fontconfig/@{hex32}-@{arch}.cache-@{u8}{,.NEW,.LCK,.TMP-*} r,
+       owner @{desktop_cache_dirs}/fontconfig/@{hex32}.cache-?{,.NEW,.LCK,.TMP-*} r,
+       owner @{desktop_cache_dirs}/fontconfig/CACHEDIR.TAG{,.NEW,.LCK,.TMP-*} r,
+  deny       @{desktop_cache_dirs}/fontconfig/ w,
+  deny       @{desktop_cache_dirs}/fontconfig/** w,
 
        owner @{user_cache_dirs}/fontconfig/ r,
   deny       @{user_cache_dirs}/fontconfig/ w,
   deny       @{user_cache_dirs}/fontconfig/** w,
        owner @{user_cache_dirs}/fontconfig/CACHEDIR.TAG{,.NEW,.LCK,.TMP-*} r,
-       owner @{user_cache_dirs}/fontconfig/[a-f0-9]*.cache-?{,.NEW,.LCK,.TMP-*} r,
+       owner @{user_cache_dirs}/fontconfig/@{hex32}-@{arch}.cache-@{u8}{,.NEW,.LCK,.TMP-*} r,
+       owner @{user_cache_dirs}/fontconfig/@{hex32}.cache-?{,.NEW,.LCK,.TMP-*} r,
 
        owner @{HOME}/.fontconfig/ r,
   deny       @{HOME}/.fontconfig/ w,
   deny       @{HOME}/.fontconfig/** w,
        owner @{HOME}/.fontconfig/CACHEDIR.TAG{,.NEW,.LCK,.TMP-*} r,
-       owner @{HOME}/.fontconfig/[a-f0-9]*.cache-?{,.NEW,.LCK,.TMP-*} r,
+       owner @{HOME}/.fontconfig/@{hex32}.cache-?{,.NEW,.LCK,.TMP-*} r,
 
        /var/cache/fontconfig/ r,
   deny /var/cache/fontconfig/ w,
   deny /var/cache/fontconfig/** w,
        /var/cache/fontconfig/CACHEDIR.TAG{,.NEW,.LCK,.TMP-*} r,
-       /var/cache/fontconfig/[a-f0-9]*.cache-?{,.NEW,.LCK,.TMP-*} r,
+       /var/cache/fontconfig/@{hex32}.cache-?{,.NEW,.LCK,.TMP-*} r,
 
   #owner @{HOME}/.fonts/ r,
   deny  @{HOME}/.fonts/ w,

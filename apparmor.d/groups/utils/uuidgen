@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,7 +17,7 @@ profile uuidgen @{exec_path} {
 
   owner /var/lib/libuuid/clock.txt w,
 
-  @{run}/uuidd/request w,
+  @{run}/uuidd/request rw,
 
   include if exists <local/uuidgen>
 }

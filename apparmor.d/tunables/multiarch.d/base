@@ -2,7 +2,10 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-# Base variables, upstreamed in apparmor 4.1
+# !!! warning
+#
+#     The tunables presented in this page have upstream in apparmor 4.1
+#
 
 # Any digit
 @{d}=[0-9]
@@ -31,7 +34,7 @@
 @{u8}=[0-9]{[0-9],} 1[0-9][0-9] 2[0-4][0-9] 25[0-5]
 
 # Unsigned integer over 16 bits (0...65,535 5 digits)
-@{u16}={@{d},[1-9]@{d},[1-9][@{d}@{d},[1-9]@{d}@{d}@{d},[1-6]@{d}@{d}@{d}@{d}}
+@{u16}={@{d},[1-9]@{d},[1-9]@{d}@{d},[1-9]@{d}@{d}@{d},[1-6]@{d}@{d}@{d}@{d}}
 
 # Unsigned integer over 32 bits (0...4,294,967,295 10 digits)
 @{u32}={@{d},[1-9]@{d},[1-9]@{d}@{d},[1-9]@{d}@{d}@{d},[1-9]@{d}@{d}@{d}@{d},[1-9]@{d}@{d}@{d}@{d}@{d},[1-9]@{d}@{d}@{d}@{d}@{d}@{d},[1-9]@{d}@{d}@{d}@{d}@{d}@{d}@{d},[1-9]@{d}@{d}@{d}@{d}@{d}@{d}@{d}@{d},[1-4]@{d}@{d}@{d}@{d}@{d}@{d}@{d}@{d}@{d}}
@@ -91,3 +94,7 @@
 @{word16}=@{word8}@{word8}
 @{word32}=@{word16}@{word16}
 @{word64}=@{word32}@{word32}
+
+# Shortcut for PCI device
+@{pci_bus}=pci@{hex4}:@{hex2}
+

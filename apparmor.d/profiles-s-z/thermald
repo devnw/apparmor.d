@@ -4,16 +4,17 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/thermald
+@{exec_path} = @{sbin}/thermald
 profile thermald @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/net.hadess.PowerProfiles>
-  include <abstractions/bus/org.freedesktop.UPower>
+  include <abstractions/power-profiles>
+  include <abstractions/upower-observe>
+  include <abstractions/sys/hwmon-temp>
 
   capability sys_boot,
 
@@ -24,11 +25,9 @@ profile thermald @{exec_path} flags=(attach_disconnected) {
   /etc/thermald/{,*} r,
 
   owner @{run}/thermald/ rw,
-  owner @{run}/thermald/thd_preference.conf rw,
-  owner @{run}/thermald/thd_preference.conf.save w,
+  owner @{run}/thermald/** rw,
   owner @{run}/thermald/thermald.pid rwk,
 
-  @{sys}/class/hwmon/ r,
   @{sys}/class/thermal/ r,
   @{sys}/devices/platform/ r,
   @{sys}/devices/platform/** r,
@@ -44,9 +43,6 @@ profile thermald @{exec_path} flags=(attach_disconnected) {
   @{sys}/devices/@{pci}/power_limits/power_limit_@{int}_tmax_us r,
   @{sys}/devices/@{pci}/power_limits/power_limit_@{int}_tmin_us r,
 
-  @{sys}/devices/**/hwmon@{int}/ r,
-  @{sys}/devices/**/hwmon@{int}/name r,
-  @{sys}/devices/**/hwmon@{int}/temp@{int}_{max,crit} r,
   @{sys}/devices/**/path r,
 
   @{sys}/devices/platform/*/uuids/current_uuid rw,
@@ -64,7 +60,7 @@ profile thermald @{exec_path} flags=(attach_disconnected) {
   @{sys}/devices/virtual/thermal/thermal_zone@{int}/trip_point_@{int}_hyst r,
   @{sys}/devices/virtual/thermal/thermal_zone@{int}/cdev@{int}_trip_point r,
 
-  @{sys}/devices/virtual/thermal/cooling_device[@{int}/ r,
+  @{sys}/devices/virtual/thermal/cooling_device@{int}/ r,
   @{sys}/devices/virtual/thermal/cooling_device@{int}/cur_state rw,
   @{sys}/devices/virtual/thermal/cooling_device@{int}/max_state r,
 

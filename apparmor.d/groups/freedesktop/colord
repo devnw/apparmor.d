@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,18 +11,23 @@ include <tunables/global>
 profile colord @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.Avahi>
-  include <abstractions/bus/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.Avahi.Server>
+  include <abstractions/bus/system/org.freedesktop.Avahi.ServiceBrowser>
+  include <abstractions/bus/system/org.freedesktop.Avahi.ServiceResolver>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/devices-usb>
+  include <abstractions/mime>
   include <abstractions/nameservice-strict>
-
-  network inet dgram,
-  network inet6 dgram,
-  network netlink raw,
+  include <abstractions/network/in/ws-discovery>
+  include <abstractions/network/in/ws-discovery>
+  include <abstractions/network/netlink>
+  include <abstractions/sys/dmi-full>
 
   #aa:dbus own bus=system name=org.freedesktop.ColorManager
 
   @{exec_path} mrix,
+
+  /opt/brother/scanner/** r,
 
   /etc/machine-id r,
   /etc/sane.d/{,**} r,
@@ -30,10 +35,10 @@ profile colord @{exec_path} flags=(attach_disconnected) {
   /etc/udev/hwdb.bin r,
 
   /usr/share/color/icc/{,**} r,
-  /usr/share/mime/mime.cache r,
+  /usr/share/gvfs/remote-volume-monitors/{,**} r,
   /usr/share/snmp/mibs/{,*} r,
 
-  @{system_share_dirs}/mime/mime.cache r,
+  / r,
 
   owner /var/lib/colord/.cache/ rw,
   owner /var/lib/colord/.cache/** rw,
@@ -44,8 +49,10 @@ profile colord @{exec_path} flags=(attach_disconnected) {
   owner /var/lib/snmp/mibs/{iana,ietf}/ r,
   owner /var/lib/snmp/mibs/{iana,ietf}/[A-Z]* r,
 
-  @{att}/@{desktop_share_dirs}/icc/edid-*.icc r,
-  @{att}/@{user_share_dirs}/icc/edid-*.icc r,
+  @{att}@{desktop_share_dirs}/icc/edid-@{hex32}.icc r,
+  @{att}@{user_share_dirs}/icc/edid-@{hex32}.icc r,
+
+  @{att}@{run}/systemd/userdb/io.systemd.Machine rw,
 
   @{run}/systemd/sessions/* r,
 
@@ -55,10 +62,12 @@ profile colord @{exec_path} flags=(attach_disconnected) {
   @{sys}/bus/scsi/devices/ r,
   @{sys}/class/drm/ r,
   @{sys}/class/video4linux/ r,
-  @{sys}/devices/@{pci}/{vendor,model,type} r,
-  @{sys}/devices/@{pci}/drm/card@{int}/**/{enabled,edid} r,
-  @{sys}/devices/@{pci}/uevent r,
-  @{sys}/devices/virtual/dmi/id/{sys_vendor,product_version,product_name} r,
+  @{sys}/devices/@{pci}/drm/card@{int}/**/edid r,
+  @{sys}/devices/@{pci}/drm/card@{int}/**/enabled r,
+  @{sys}/devices/**/model r,
+  @{sys}/devices/**/type r,
+  @{sys}/devices/**/uevent r,
+  @{sys}/devices/**/vendor r,
 
         @{PROC}/sys/dev/parport/ r,
         @{PROC}/sys/dev/parport/parport@{int}/base-addr r,

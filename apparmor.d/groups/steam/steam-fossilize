@@ -2,11 +2,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{runtime} = SteamLinuxRuntime_sniper
+@{runtime} = SteamLinuxRuntime_{sniper,soldier}
 @{share_dirs} = @{user_share_dirs}/Steam @{HOME}/.steam/debian-installation
 @{lib_dirs} = @{share_dirs}/ubuntu@{int2}_{32,64} @{share_dirs}/linux{32,64}
 @{runtime_dirs} = @{lib_dirs}/steam-runtime{,-sniper}
@@ -16,7 +16,7 @@ include <tunables/global>
 profile steam-fossilize @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/graphics>
-  include <abstractions/wayland>
+  include <abstractions/wayland-strict>
   include <abstractions/X-strict>
 
   signal receive peer=steam,
@@ -37,13 +37,13 @@ profile steam-fossilize @{exec_path} flags=(attach_disconnected) {
 
   owner /dev/shm/fossilize-*-@{int}-@{int} rw,
 
-  @{sys}/devices/system/node/node@{int}/cpumap r,
-
-        @{PROC}/@{pids}/statm r,
+        @{PROC}/@{pid}/statm r,
         @{PROC}/pressure/io r,
   owner @{PROC}/@{pid}/cmdline r,
+  owner @{PROC}/@{pid}/stat r,
   owner @{PROC}/@{pid}/task/@{tid}/comm rw,
 
+  deny network inet stream,
   deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,
 
   include if exists <local/steam-fossilize>

@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -32,6 +32,7 @@ profile dhclient @{exec_path} {
   /etc/dhcp/{,**} r,
 
   /var/lib/dhcp{,3}/dhclient* rw,
+  /var/lib/dhclient/dhclient.leases rw,
   owner @{run}/dhclient*.pid rw,
   owner @{run}/dhclient*.lease* rw,
 

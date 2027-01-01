@@ -3,18 +3,19 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/fwupdmgr
 profile fwupdmgr @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus-session>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.NetworkManager>
   include <abstractions/dconf-write>
-  include <abstractions/freedesktop.org>
+  include <abstractions/gschemas>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
   include <abstractions/ssl_certs>
 
   capability sys_nice,
@@ -27,18 +28,23 @@ profile fwupdmgr @{exec_path} flags=(attach_disconnected) {
   network inet6 dgram,
   network netlink raw,
 
-  #aa:dbus talk bus=system name=org.freedesktop.fwupd label=fwupd path=/
+  #aa:dbus talk bus=system name=org.freedesktop.fwupd label="@{p_fwupd}" path=/
 
   @{exec_path} mr,
 
   @{bin}/dbus-launch   Cx -> bus,
   @{bin}/pkttyagent    Px,
 
-  /etc/machine-id r,
+  /usr/share/glib-2.0/gdb/{,**} r,
+  /usr/share/gvfs/remote-volume-monitors/{,**} r,
+  /usr/share/terminfo/** r,
+
+  /etc/inputrc r,
 
   owner /var/cache/private/fwupdmgr/fwupd/lvfs-metadata.xml.gz{,.asc}.* rw,
   owner /var/cache/private/fwupdmgr/fwupd/lvfs-metadata.xml.gz{,.asc} rw,
 
+  owner /var/lib/fwupd/ w,
   owner /var/lib/fwupd/.cache/ w,
 
         @{user_cache_dirs}/dconf/user rw,
@@ -52,11 +58,12 @@ profile fwupdmgr @{exec_path} flags=(attach_disconnected) {
 
   /dev/i2c-@{int} rw,
   /dev/tty rw,
-  /dev/pts/@{int} rw,
+  /dev/pts/@{u16} rw,
 
   profile bus flags=(attach_disconnected) {
     include <abstractions/base>
     include <abstractions/app/bus>
+
     include if exists <local/fwupdmgr_bus>
   }
 

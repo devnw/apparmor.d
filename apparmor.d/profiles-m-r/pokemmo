@@ -2,7 +2,7 @@
 # Copyright (C) 2024 odomingao
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -37,7 +37,7 @@ profile pokemmo @{exec_path} flags=(attach_disconnected) {
 
   @{bin}/java ix,
   @{bin}/perl ix,
-  @{bin}/which ix,
+  @{bin}/which{,.debianutils} ix,
   @{lib}/jvm/java-@{int}-openjdk/bin/java ix,
 
   # Installer
@@ -90,7 +90,7 @@ profile pokemmo @{exec_path} flags=(attach_disconnected) {
         /dev/input/js@{int} rw,
 
         /dev/tty rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/pokemmo>
 }

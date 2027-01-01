@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -19,6 +19,8 @@ profile lsblk @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
+  / r,
+
         @{PROC}/swaps r,
   owner @{PROC}/@{pid}/mountinfo r,
 
@@ -27,6 +29,8 @@ profile lsblk @{exec_path} flags=(attach_disconnected) {
   # File Inherit
   deny network inet stream,
   deny network inet6 stream,
+  deny owner @{user_share_dirs}/gnome-shell/session.gvdb rw,
+  deny /dev/udmabuf rw,
 
   include if exists <local/lsblk>
 }

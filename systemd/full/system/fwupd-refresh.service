@@ -1,4 +1,0 @@
-[Service]
-ProtectKernelModules=no
-RestrictRealtime=no
-ProtectKernelModules=no

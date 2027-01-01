@@ -3,13 +3,14 @@
 # Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/finalrd
 profile finalrd @{exec_path} {
   include <abstractions/base>
+  include <abstractions/disks-read>
 
   capability dac_read_search,
   capability sys_admin,
@@ -20,30 +21,30 @@ profile finalrd @{exec_path} {
   @{exec_path} mr,
 
   @{sh_path}               rix,
-  @{bin}/cp                rix,
-  @{bin}/dirname           rix,
-  @{bin}/env               rix,
-  @{bin}/find              rix,
-  @{bin}/grep              rix,
-  @{bin}/ldconfig{,.real}  rix,
-  @{bin}/ln                rix,
-  @{bin}/mkdir             rix,
-  @{bin}/mount             rix,
-  @{bin}/readlink          rix,
-  @{bin}/realpath          rix,
-  @{bin}/rm                rix,
-  @{bin}/run-parts         rix,
-  @{bin}/sed               rix,
-  @{bin}/touch             rix,
+  @{bin}/cp                 ix,
+  @{bin}/dirname            ix,
+  @{bin}/env                ix,
+  @{bin}/find               ix,
+  @{bin}/{,e}grep           ix,
+  @{bin}/ln                 ix,
+  @{bin}/mkdir              ix,
+  @{bin}/mount              ix,
+  @{bin}/readlink           ix,
+  @{bin}/realpath           ix,
+  @{bin}/rm                 ix,
+  @{bin}/run-parts          ix,
+  @{bin}/sed                ix,
+  @{bin}/touch              ix,
+  @{sbin}/ldconfig{,.real}  ix,
 
-  @{bin}/ldd                         rCx -> ldd,
-  @{bin}/systemd-tmpfiles            rPx,
-  @{lib}/@{multiarch}/ld-linux-*so*  rCx -> ldd,
-  @{lib}/systemd/systemd-shutdown    rPx,
-  /usr/share/finalrd/*.finalrd       rix,
+  @{ldd_path}                        Cx -> ldd,
+  @{bin}/systemd-tmpfiles            Px,
+  @{lib}/systemd/systemd-shutdown    Px,
+  /usr/share/finalrd/*.finalrd       ix,
 
-  @{lib}/{,*} r,
   @{bin}/{,*} r,
+  @{lib}/{,*} r,
+  @{sbin}/{,*} r,
 
   /usr/share/finalrd/{,**} r,
   /usr/share/initramfs-tools/hook-functions r,
@@ -54,20 +55,23 @@ profile finalrd @{exec_path} {
 
   / r,
 
-  @{run}/initramfs/{,**} rw,
   @{run}/ r,
-  @{run}/mount/ r,
   @{run}/finalrd-libs.conf rw,
+  @{run}/initramfs/{,**} rw,
+  @{run}/mount/ r,
+  @{run}/mount/utab r,
 
   @{PROC}/@{pid}/mountinfo r,
 
   profile ldd {
     include <abstractions/base>
+    include <abstractions/consoles>
     include <abstractions/nameservice-strict>
 
-    @{bin}/ldd mr,
-    @{lib}/@{multiarch}/ld-linux-*so* mrix,
-    @{lib}/ld-linux.so* mr,
+    @{ldd_path}  mrix,
+
+    @{bin}/* mr,
+    @{sbin}/* mr,
 
     include if exists <local/finalrd_ldd>
   }

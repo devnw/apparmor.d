@@ -1,0 +1,25 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{lib}/udev/fido_id
+profile udev-fido_id @{exec_path} {
+  include <abstractions/base>
+  include <abstractions/devices-u2f>
+  include <abstractions/devices-usb-read>
+
+  @{exec_path} mr,
+
+  /etc/udev/udev.conf r,
+  /etc/udev/udev.conf.d/{,**} r,
+
+  / r,
+
+  include if exists <local/udev-fido_id>
+}
+
+# vim:syntax=apparmor

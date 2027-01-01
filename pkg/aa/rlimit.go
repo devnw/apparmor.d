@@ -4,7 +4,10 @@
 
 package aa
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 const (
 	RLIMIT Kind = "rlimit"
@@ -39,7 +42,7 @@ func newRlimit(q Qualifier, rule rule) (Rule, error) {
 		Key:   rule.Get(1),
 		Op:    rule.Get(2),
 		Value: rule.Get(3),
-	}, nil
+	}, rule.ValidateMapKeys([]string{})
 }
 
 func newRlimitFromLog(log map[string]string) Rule {
@@ -49,6 +52,14 @@ func newRlimitFromLog(log map[string]string) Rule {
 		Op:    "<=",
 		Value: log["value"],
 	}
+}
+
+func (r *Rlimit) mergeKey(b *strings.Builder) {
+	b.WriteString(r.Key)
+	b.WriteByte(0)
+	b.WriteString(r.Op)
+	b.WriteByte(0)
+	b.WriteString(r.Value)
 }
 
 func (r *Rlimit) Kind() Kind {

@@ -3,13 +3,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/apt/methods/mirror{,+*}
 profile apt-methods-mirror @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
@@ -20,11 +21,11 @@ profile apt-methods-mirror @{exec_path} {
   capability setgid,
   capability setuid,
 
-  signal (receive) peer=apt-get,
-  signal (receive) peer=apt,
-  signal (receive) peer=aptitude,
-  signal (receive) peer=packagekitd,
-  signal (receive) peer=synaptic,
+  signal receive peer=apt-get,
+  signal receive peer=apt,
+  signal receive peer=aptitude,
+  signal receive peer=@{p_packagekitd},
+  signal receive peer=synaptic,
 
   @{exec_path} mr,
 
@@ -36,15 +37,14 @@ profile apt-methods-mirror @{exec_path} {
   /etc/ r,
   /root/ r,
 
-        /var/lib/apt/lists/{,**} r,
   owner /var/lib/apt/lists/* rw,
   owner /var/lib/apt/lists/partial/* rw,
 
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/apt-methods-mirror>
 }

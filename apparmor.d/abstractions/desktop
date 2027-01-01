@@ -3,80 +3,61 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 # Unified minimal abstraction for all UI application regardless of the desktop environment.
+#
+# !!! note
+#
+#     When supported in apparmor, condition will be used in this abstraction to filter
+#     resources specific for supported DE.
+#
 
-# When supported in apparmor, condition will be used in this abstraction to filter
-# resources specific for supported DE.
+  abi <abi/5.0>,
 
-  abi <abi/4.0>,
-
-  include <abstractions/fonts>
-  include <abstractions/freedesktop.org>
-  include <abstractions/gtk>
-  include <abstractions/qt5>
-  include <abstractions/wayland>
+  include <abstractions/accessibility>
+  include <abstractions/app-indicator>
+  include <abstractions/bus-session>
+  include <abstractions/bus-system>
+  include <abstractions/bus/session/com.canonical.dbusmenu> #aa:only ubuntu
+  include <abstractions/bus/session/org.freedesktop.Application>
+  include <abstractions/bus/session/org.freedesktop.FileManager1>
+  include <abstractions/bus/session/org.freedesktop.host.portal.Registry>
+  include <abstractions/bus/session/org.freedesktop.portal.Desktop>
+  include <abstractions/bus/session/org.freedesktop.portal.FileChooser>
+  include <abstractions/bus/session/org.freedesktop.portal.Inhibit>
+  include <abstractions/bus/session/org.freedesktop.portal.Request>
+  include <abstractions/bus/session/org.freedesktop.portal.Settings>
+  include <abstractions/desktop-base>
+  include <abstractions/desktop-files>
+  include <abstractions/fonts-strict>
+  include <abstractions/gschemas>
+  include <abstractions/gtk-strict>
+  include <abstractions/icons>
+  include <abstractions/mime>
+  include <abstractions/notifications>
+  include <abstractions/qt>
+  include <abstractions/recently-used>
+  include <abstractions/themes>
+  include <abstractions/user-dirs>
+  include <abstractions/wayland-strict>
   include <abstractions/X-strict>
   include <abstractions/xdg-desktop>
+  # include <abstractions/cgroup>
 
-  # if @{DE} == gnome
+  if "gnome" in @{DE} {
+    include <abstractions/gnome-base>
 
-    dbus receive bus=session
-         interface=org.freedesktop.DBus.Introspectable
-         member=Introspect
-         peer=(name=@{busname}, label=gnome-shell),
+  } else if "kde" in @{DE} {
+    include <abstractions/kde-base>
 
-    /usr/{local/,}share/ r,
-    /usr/{local/,}share/glib-@{version}/schemas/** r,
-    /usr/{local/,}share/gvfs/remote-volume-monitors/{,*}  r,
+  } else if "cosmic" in @{DE} {
+    include <abstractions/cosmic-base>
 
-    /etc/gnome/* r,
-    /etc/xdg/{,*-}mimeapps.list r,
+  } else if "xfce" in @{DE} {
+    include <abstractions/xfce-base>
 
-    /var/cache/gio-@{version}/gnome-mimeapps.list r,
+  } else if "lxqt" in @{DE} {
+    include <abstractions/lxqt-base>
 
-    / r, # deny?
-
-    owner @{user_share_dirs}/gnome-shell/session.gvdb rw,
-
-  # else if @{DE} == kde
-
-    @{lib}/kde{,3,4}/*.so mr,
-    @{lib}/kde{,3,4}/plugins/*/ r,
-    @{lib}/kde{,3,4}/plugins/*/*.so mr,
-
-    /usr/share/knotifications{5,6}/*.notifyrc r,
-
-    /etc/xdg/baloofilerc r,
-    /etc/xdg/kcminputrc r,
-    /etc/xdg/kdeglobals r,
-    /etc/xdg/kwinrc r,
-
-    owner @{user_cache_dirs}/#@{int} rw,
-    owner @{user_cache_dirs}/icon-cache.kcache rw,
-    owner @{user_cache_dirs}/ksycoca{5,6}_??{_,-}*.@{rand6} rwlk,
-
-    owner @{user_config_dirs}/baloofilerc r,
-    owner @{user_config_dirs}/dolphinrc r,
-    owner @{user_config_dirs}/kcminputrc r,
-    owner @{user_config_dirs}/kdedefaults/ r,
-    owner @{user_config_dirs}/kdedefaults/kcminputrc r,
-    owner @{user_config_dirs}/kdedefaults/kdeglobals r,
-    owner @{user_config_dirs}/kdedefaults/kwinrc r,
-    owner @{user_config_dirs}/kdeglobals r,
-    owner @{user_config_dirs}/kwinrc r,
-    owner @{user_config_dirs}/trashrc r,
-
-  # else if @{DE} == xfce
-
-    /usr/share/xfce{,4}/ r,
-
-    owner @{user_config_dirs}/xfce4/help{,ers}.rc rw,
-    owner @{user_config_dirs}/xfce4/help{,ers}.rc.@{int}.tmp rw,
-
-  # end
-
-  /usr/share/desktop-base/{,**} r,
-  /usr/share/hwdata/*.ids r,
-  /usr/share/icu/@{int}.@{int}/*.dat r,
+  }
 
   include if exists <abstractions/desktop.d>
 

@@ -2,15 +2,21 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/virtlockd
+@{exec_path} = @{sbin}/virtlockd
 profile virtlockd @{exec_path} {
   include <abstractions/base>
 
   @{exec_path} mr,
+
+  /etc/libvirt/virtlockd.conf r,
+
+  @{run}/virtlockd.pid wk,
+
+  @{sys}/devices/system/node/ r,
 
   include if exists <local/virtlockd>
 }

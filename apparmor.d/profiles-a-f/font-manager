@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -28,7 +28,6 @@ profile font-manager @{exec_path} {
   @{lib}/{,@{multiarch}/}webkit{2,}gtk-*/WebKitNetworkProcess rix,
   @{lib}/{,@{multiarch}/}webkit{2,}gtk-*/WebKitWebProcess rix,
 
-  owner @{user_cache_dirs}/ rw,
   owner @{user_cache_dirs}/font-manager/ rw,
   owner @{user_cache_dirs}/font-manager/* rwk,
 

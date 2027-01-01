@@ -6,6 +6,7 @@ package aa
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -62,6 +63,35 @@ func TestRule_Merge(t *testing.T) {
 	}
 }
 
+// bucketKey builds the merge bucket key exactly as Rules.Merge does.
+func bucketKey(r Rule) string {
+	var b strings.Builder
+	b.WriteString(string(r.Kind()))
+	b.WriteByte(0)
+	r.mergeKey(&b)
+	return b.String()
+}
+
+// TestRule_MergeKeyInvariant enforces the Rules.Merge bucketing invariant: two
+// rules that merge or compare-equal must share a bucket key, otherwise the
+// hash-bucketed Merge would never compare them and the merge would be missed.
+func TestRule_MergeKeyInvariant(t *testing.T) {
+	for _, tt := range testRule {
+		if tt.other == nil || tt.rule.Kind() == COMMENT ||
+			tt.rule.Kind() != tt.other.Kind() {
+			continue // comments never bucket; cross-kind pairs never merge
+		}
+		if !tt.wMerge && tt.wCompare != 0 {
+			continue // not a mergeable pair, no shared-key requirement
+		}
+		t.Run(tt.name, func(t *testing.T) {
+			if k1, k2 := bucketKey(tt.rule), bucketKey(tt.other); k1 != k2 {
+				t.Errorf("mergeKey() = %q, want %q (mergeable rules must share a bucket key)", k1, k2)
+			}
+		})
+	}
+}
+
 var (
 	// Test cases for the Rule interface
 	testRule = []struct {
@@ -87,9 +117,9 @@ var (
 			name:     "abi",
 			rule:     abi1,
 			other:    abi2,
-			wCompare: 1,
+			wCompare: 2,
 			wMerge:   false,
-			wString:  "abi <abi/4.0>,",
+			wString:  "abi <abi/5.0>,",
 		},
 		{
 			name:     "alias",
@@ -193,7 +223,7 @@ var (
 			name:     "capability-multi",
 			rule:     &Capability{Names: []string{"dac_override", "dac_read_search"}},
 			other:    capability2,
-			wCompare: -15,
+			wCompare: -52,
 			wMerge:   false,
 			wString:  "capability dac_override dac_read_search,",
 		},
@@ -201,7 +231,7 @@ var (
 			name:     "capability-all",
 			rule:     &Capability{},
 			other:    capability2,
-			wCompare: -1,
+			wCompare: -10,
 			wMerge:   false,
 			wString:  "capability,",
 		},
@@ -214,7 +244,26 @@ var (
 			other:     network2,
 			wCompare:  5,
 			wMerge:    false,
-			wString:   "network netlink raw,",
+			wString:   "network create netlink raw,",
+		},
+		{
+			name:      "network3",
+			fromLog:   newNetworkFromLog,
+			log:       network3Log,
+			rule:      network3,
+			wValidErr: true,
+			other:     network1,
+			wCompare:  -7,
+			wMerge:    false,
+			wString:   "network send dgram ip=127.0.0.1 port=57007 peer=(ip=127.0.0.53, port=53), # failed af match",
+		},
+		{
+			name:     "network-merge",
+			rule:     network4,
+			other:    network5,
+			wCompare: 1,
+			wMerge:   true,
+			wString:  "network create packet dgram,",
 		},
 		{
 			name:     "mount",
@@ -222,7 +271,7 @@ var (
 			log:      mount1Log,
 			rule:     mount1,
 			other:    mount2,
-			wCompare: 37,
+			wCompare: 7,
 			wMerge:   false,
 			wString:  "mount fstype=overlay overlay -> /var/lib/docker/overlay2/opaque-bug-check1209538631/merged/, # failed perms check",
 		},
@@ -334,7 +383,7 @@ var (
 			other:    unix1,
 			wCompare: 0,
 			wMerge:   true,
-			wString:  "unix (send receive) type=stream protocol=0 addr=none peer=(label=dbus-daemon, addr=@/tmp/dbus-AaKMpxzC4k),",
+			wString:  "unix (send receive) type=stream addr=none peer=(label=dbus-daemon, addr=@/tmp/dbus-AaKMpxzC4k),",
 		},
 		{
 			name:     "dbus",
@@ -356,7 +405,7 @@ var (
 		},
 		{
 			name:     "dbus-bind",
-			rule:     &Dbus{Access: []string{"bind"}, Bus: "session", Name: "org.gnome.*"},
+			rule:     &Dbus{Access: MustAccess(DBUS, "bind"), Bus: "session", Name: "org.gnome.*"},
 			other:    dbus2,
 			wCompare: -39,
 			wMerge:   false,
@@ -366,7 +415,7 @@ var (
 			name:     "dbus/full",
 			rule:     &Dbus{Bus: "accessibility"},
 			other:    dbus1,
-			wCompare: -1,
+			wCompare: -7,
 			wMerge:   false,
 			wString:  `dbus bus=accessibility,`,
 		},
@@ -376,7 +425,7 @@ var (
 			log:      file1Log,
 			rule:     file1,
 			other:    file2,
-			wCompare: -14,
+			wCompare: -19,
 			wMerge:   false,
 			wString:  "/usr/share/poppler/cMap/Identity-H r,",
 		},
@@ -386,7 +435,7 @@ var (
 			other:    &File{},
 			wCompare: 0,
 			wMerge:   true,
-			wString:  " ,", // FIXME:
+			wString:  "file,",
 		},
 		{
 			name:      "file-equal",
@@ -408,8 +457,8 @@ var (
 		},
 		{
 			name:     "file-access",
-			rule:     &File{Path: "/usr/share/poppler/cMap/Identity-H", Access: []string{"r"}},
-			other:    &File{Path: "/usr/share/poppler/cMap/Identity-H", Access: []string{"w"}},
+			rule:     &File{Path: "/usr/share/poppler/cMap/Identity-H", Access: MustAccess(FILE, "r")},
+			other:    &File{Path: "/usr/share/poppler/cMap/Identity-H", Access: MustAccess(FILE, "w")},
 			wCompare: -5,
 			wMerge:   true,
 			wString:  "/usr/share/poppler/cMap/Identity-H r,",
@@ -424,12 +473,44 @@ var (
 			wString:   "/usr/share/poppler/cMap/ ,",
 		},
 		{
+			name:     "file-deny",
+			rule:     fileDeny1,
+			other:    file1,
+			wCompare: 1,
+			wMerge:   false,
+			wString:  "deny /c w,",
+		},
+		{
+			name:     "file-before-deny",
+			rule:     file1,
+			other:    fileDeny1,
+			wCompare: -1,
+			wMerge:   false,
+			wString:  "/usr/share/poppler/cMap/Identity-H r,",
+		},
+		{
+			name:     "link-deny",
+			rule:     linkDeny1,
+			other:    linkAudit1,
+			wCompare: 1,
+			wMerge:   false,
+			wString:  "deny link /a -> /b,",
+		},
+		{
+			name:     "link-audit-before-deny",
+			rule:     linkAudit1,
+			other:    linkDeny1,
+			wCompare: -1,
+			wMerge:   false,
+			wString:  "audit link /a -> /b,",
+		},
+		{
 			name:     "link1",
 			fromLog:  newLinkFromLog,
 			log:      link1Log,
 			rule:     link1,
 			other:    link2,
-			wCompare: -1,
+			wCompare: 1,
 			wMerge:   false,
 			wString:  "link /tmp/mkinitcpio.QDWtza/early@{lib}/firmware/i915/dg1_dmc_ver2_02.bin.zst -> /tmp/mkinitcpio.QDWtza/root@{lib}/firmware/i915/dg1_dmc_ver2_02.bin.zst,",
 		},
@@ -439,7 +520,7 @@ var (
 			log:      link3Log,
 			rule:     link3,
 			other:    link1,
-			wCompare: 1,
+			wCompare: -1,
 			wMerge:   false,
 			wString:  "owner link @{user_config_dirs}/kiorc -> @{user_config_dirs}/#3954,",
 		},
@@ -449,7 +530,7 @@ var (
 			other:    profile2,
 			wCompare: -4,
 			wMerge:   false,
-			wString:  "profile sudo {\n}",
+			wString:  "profile sudo {\n}\n",
 		},
 		{
 			name:     "hat",
@@ -461,3 +542,100 @@ var (
 		},
 	}
 )
+
+func TestNetwork_FromLog(t *testing.T) {
+	tests := []struct {
+		name string
+		log  map[string]string
+		want *Network
+	}{
+		{
+			name: "bind-address",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "dgram",
+				"protocol":  "17",
+				"saddr":     "192.168.122.84",
+				"src":       "68",
+				"requested": "bind",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{IP: "192.168.122.84", Port: "68"},
+				PeerAddress:  PeerAddress{Src: "192.168.122.84"},
+				Access:       MustAccess(NETWORK, "bind"),
+				Domain:       "inet",
+				Type:         "dgram",
+				Protocol:     "17",
+			},
+		},
+		{
+			name: "sendmsg-unconnected",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "dgram",
+				"protocol":  "17",
+				"laddr":     "192.168.122.84",
+				"lport":     "51171",
+				"saddr":     "192.168.122.84",
+				"src":       "51171",
+				"daddr":     "239.255.255.250",
+				"dest":      "3702",
+				"requested": "send",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{IP: "192.168.122.84", Port: "51171"},
+				PeerAddress:  PeerAddress{IP: "239.255.255.250", Port: "3702", Src: "192.168.122.84"},
+				Access:       MustAccess(NETWORK, "send"),
+				Domain:       "inet",
+				Type:         "dgram",
+				Protocol:     "17",
+			},
+		},
+		{
+			name: "sendmsg-connected",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "stream",
+				"protocol":  "6",
+				"lport":     "40000",
+				"faddr":     "10.0.0.1",
+				"fport":     "443",
+				"daddr":     "10.0.0.2",
+				"dest":      "80",
+				"requested": "send",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{Port: "40000"},
+				PeerAddress:  PeerAddress{IP: "10.0.0.1", Port: "443"},
+				Access:       MustAccess(NETWORK, "send"),
+				Domain:       "inet",
+				Type:         "stream",
+				Protocol:     "6",
+			},
+		},
+		{
+			name: "raw-no-port",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "raw",
+				"protocol":  "255",
+				"lport":     "255",
+				"src":       "255",
+				"requested": "getopt",
+			},
+			want: &Network{
+				Access:   MustAccess(NETWORK, "getopt"),
+				Domain:   "inet",
+				Type:     "raw",
+				Protocol: "255",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := newNetworkFromLog(tt.log); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("newNetworkFromLog() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

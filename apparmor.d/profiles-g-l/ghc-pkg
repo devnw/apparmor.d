@@ -2,11 +2,11 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/ghc-pkg{,-*}
+@{exec_path} = @{bin}/ghc-pkg{,-*} @{lib}/ghc-@{version}/bin/ghc-pkg-@{version}
 profile ghc-pkg @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -22,9 +22,11 @@ profile ghc-pkg @{exec_path} {
   @{lib}/ghc{,-*}/lib/package.conf.d/* rw,
   @{lib}/ghc{,-*}/lib/package.conf.d/package.cache.lock k,
 
-  /var/log/haskell-register.log rw,
+  @{log}/haskell-register.log rw,
 
   @{sys}/devices/system/node/ r,
+
+  @{PROC}/@{pid}/task/@{tid}/comm rw,
 
   include if exists <local/ghc-pkg>
 }

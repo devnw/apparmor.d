@@ -2,28 +2,33 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{domain} = org.gnome.Music
+@{path} = org/gnome/Music
 
 @{exec_path} = @{bin}/gnome-music
 profile gnome-music @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/audio-client>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1>
+  include <abstractions/avahi-observe>
+  include <abstractions/bus/system/org.freedesktop.login1>
   include <abstractions/common/gnome>
   include <abstractions/gstreamer>
+  include <abstractions/mpris>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/https>
   include <abstractions/p11-kit>
   include <abstractions/python>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
 
-  network inet stream,
-  network inet6 stream,
-  network inet dgram,
-  network inet6 dgram,
-  network netlink raw,
+  #aa:dbus own bus=session name=org.gnome.Music
 
   #aa:dbus talk bus=session name=org.freedesktop.Tracker3.Writeback label=tracker-writeback
 
@@ -31,7 +36,6 @@ profile gnome-music @{exec_path} flags=(attach_disconnected) {
 
   @{open_path}  rPx -> child-open-help,
 
-  @{bin}/ r,
   @{bin}/env r,
   @{python_path} rix,
   @{lib}/@{python_name}/site-packages/gnomemusic/__pycache__/{,**} rw,
@@ -40,21 +44,16 @@ profile gnome-music @{exec_path} flags=(attach_disconnected) {
   /usr/share/org.gnome.Music/{,**} r,
   /usr/share/tracker3/{,**} r,
 
-  /etc/machine-id r,
-
   owner @{user_music_dirs}/{,**} r,
 
   owner @{user_cache_dirs}/media-art/{,*} rw,
   owner @{user_share_dirs}/grilo-plugins/ rwk,
   owner @{user_share_dirs}/grilo-plugins/*.db{,-shm,-journal,-wal} rwk,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   owner @{tmp}/grilo-plugin-cache-[0-9A-Z]*/ rw,
-  owner /var/tmp/etilqs_@{hex15} rw,
-  owner /var/tmp/etilqs_@{hex16} rw,
 
-        @{PROC}/sys/net/ipv6/conf/all/disable_ipv6 r,
   owner @{PROC}/@{pid}/mounts r,
 
   deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,

@@ -2,38 +2,54 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{domain} = org.gnome.Nautilus
+@{path} = /org/gnome/Nautilus
 
 @{exec_path} = @{bin}/nautilus
 profile nautilus @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/com.canonical.Unity.LauncherEntry>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.hostname1>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.freedesktop.Tracker3.Miner.Files>
-  include <abstractions/bus/org.gnome.SessionManager>
-  include <abstractions/bus/org.gtk.Private.RemoteVolumeMonitor>
+  include <abstractions/bus/session/com.canonical.Unity.LauncherEntry>
+  include <abstractions/bus/session/org.freedesktop.portal.Session>
+  include <abstractions/bus/session/org.freedesktop.Tracker3.Miner.Files>
+  include <abstractions/bus/session/org.gtk.Private.RemoteVolumeMonitor>
+  include <abstractions/bus/system/org.freedesktop.hostname1>
   include <abstractions/dconf-write>
   include <abstractions/deny-sensitive-home>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
+  include <abstractions/screen-inhibit>
+  include <abstractions/search-provider>
+  include <abstractions/sys/hwmon-fan>
+  include <abstractions/sys/hwmon-temp>
   include <abstractions/trash-strict>
 
   mqueue r type=posix /,
 
-  #aa:dbus own bus=session name=org.gnome.Nautilus interface+="org.gtk.{Application,Actions}"
-  #aa:dbus own bus=session name=org.freedesktop.FileManager1
+  unix type=stream peer=(label=gnome-shell),
 
+  signal send set=kill peer=gnome-desktop-thumbnailers,
+
+  #aa:dbus own bus=session name=org.freedesktop.FileManager1
+  #aa:dbus own bus=session name=org.gnome.Nautilus.SearchProvider
+  #aa:dbus own bus=session name=org.gnome.Nautilus
+
+  #aa:dbus talk bus=session name=org.freedesktop.impl.portal.FileChooser path=/org/freedesktop/portal/desktop label=xdg-desktop-portal-gnome
+  #aa:dbus talk bus=session name=org.freedesktop.portal.FileTransfer path=/org/freedesktop/portal/documents label=xdg-document-portal
+  #aa:dbus talk bus=session name=org.gnome.NautilusPreviewer label=org.gnome.NautilusPreviewer
+  #aa:dbus talk bus=session name=org.gnome.Settings label=gnome-control-center
   #aa:dbus talk bus=session name=org.gtk.MountOperationHandler label=gnome-shell
-  #aa:dbus talk bus=session name=org.gtk.vfs label="gvfsd{,-*}"
   #aa:dbus talk bus=session name=org.gtk.Notifications label=gnome-shell
+  #aa:dbus talk bus=session name=org.gtk.vfs label="gvfsd{,-*}"
+
+  dbus send bus=session path=/org/gnome/Mutter/ServiceChannel
+       interface=org.gnome.Mutter.ServiceChannel
+       member=OpenWaylandServiceConnection
+       peer=(name=@{busname}, label=gnome-shell),
 
   dbus (send, receive) bus=session path=/org/gtk/Application/CommandLine
        interface=org.gtk.private.CommandLine
@@ -41,14 +57,42 @@ profile nautilus @{exec_path} flags=(attach_disconnected) {
        peer=(name=@{busname}, label=nautilus),
 
   dbus send bus=session path=/org/freedesktop/DBus
-       interface=org.freedesktop.DBus
-       member=ListActivatableNames
+       interface=org.freedesktop.DBus.Properties
+       member=GetAll
        peer=(name=org.freedesktop.DBus, label="@{p_dbus_session}"),
 
   dbus send bus=session path=/org/freedesktop/dbus
        interface=org.freedesktop.DBus
        member=NameHasOwner
        peer=(name=org.freedesktop.DBus, label="@{p_dbus_session}"),
+
+  # Server side of abstractions/bus/session/org.freedesktop.Application
+  dbus send bus=session
+       interface=org.freedesktop.Application
+       member=Open,
+
+  dbus send bus=session path=/org/gnome/*
+       interface=org.freedesktop.DBus.Properties
+       member=GetAll,
+
+  dbus send bus=session path=/org/gnome/NautilusPreviewer
+       interface=org.freedesktop.DBus.Peer
+       member=Ping
+       peer=(name="{@{busname},org.gnome.NautilusPreviewer}", label=org.gnome.NautilusPreviewer),
+
+  dbus send bus=session path=/org/gnome/Loupe
+       interface=org.freedesktop.Application
+       member=Open
+       peer=(name=org.gnome.Loupe, label=loupe),
+
+  dbus send bus=session path=/org/gnome/NautilusPreviewer
+       interface=org.freedesktop.DBus.Peer
+       member=Ping
+       peer=(name=@{busname}, label=org.gnome.NautilusPreviewer),
+  dbus send bus=session path=/org/gnome/NautilusPreviewer
+       interface=org.freedesktop.DBus.Peer
+       member=Ping
+       peer=(name=org.gnome.NautilusPreviewer, label=org.gnome.NautilusPreviewer),
 
   @{exec_path} mr,
 
@@ -57,23 +101,26 @@ profile nautilus @{exec_path} flags=(attach_disconnected) {
   @{bin}/file-roller         rPx,
   @{bin}/firejail           rPUx,
   @{bin}/net                rPUx,
-  @{bin}/tracker3           rPUx,
 
-  @{open_path}               rPx -> child-open,
+  @{bin}/* r,
 
+  @{open_path}              mrPx -> child-open-any,
+
+  @{snap}/*/@{uid}/**.@{icon_ext} r,
+  /usr/share/**.@{icon_ext} r,
   /usr/share/nautilus/{,**} r,
-  /usr/share/poppler/{,**} r,
   /usr/share/sounds/freedesktop/stereo/*.oga r,
   /usr/share/terminfo/** r,
   /usr/share/thumbnailers/{,**} r,
   /usr/share/tracker*/{,**} r,
 
-  /etc/fstab r,
+  /etc/fstab      r,
+  /etc/os-release r,
 
   /var/cache/fontconfig/ rw,
 
+  #aa:lint ignore=too-wide
   # Full access to user's data
-  / r,
   /*/ r,
   @{bin}/ r,
   @{lib}/ r,
@@ -88,7 +135,7 @@ profile nautilus @{exec_path} flags=(attach_disconnected) {
   owner @{tmp}/** rw,
 
   # Silence non user's data
-  deny /boot/{,**} r,
+  deny @{efi}/{,**} r,
   deny /opt/{,**} r,
   deny /root/{,**} r,
   deny /tmp/.* rw,
@@ -98,13 +145,9 @@ profile nautilus @{exec_path} flags=(attach_disconnected) {
 
   @{run}/mount/utab r,
 
-  @{sys}/devices/**/hwmon@{int}/{,name,temp*,fan*} r,
-  @{sys}/devices/**/hwmon@{int}/**/{,name,temp*,fan*} r,
-  @{sys}/devices/**/hwmon/{,name,temp*,fan*} r,
-  @{sys}/devices/**/hwmon/**/{,name,temp*,fan*} r,
-
+        @{PROC}/diskstats r,
         @{PROC}/@{pids}/net/wireless r,
-        @{PROC}/sys/dev/i915/perf_stream_paranoid r,
+  owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mountinfo r,

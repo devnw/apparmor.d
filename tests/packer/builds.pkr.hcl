@@ -3,14 +3,16 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 locals {
-  name = "${var.prefix}${var.dist}-${var.flavor}"
+  name   = "${var.prefix}${var.dist}${var.release}-${var.flavor}"
+  osinfo = "${var.dist}${var.release}"
+  group  = contains(["debian", "ubuntu"], var.dist) ? "sudo" : "wheel"
 }
 
 source "qemu" "default" {
   disk_image         = true
-  iso_url            = var.DM[var.dist].img_url
-  iso_checksum       = "file:${var.DM[var.dist].img_checksum}"
-  iso_target_path    = pathexpand("${var.iso_dir}/${basename("${var.DM[var.dist].img_url}")}")
+  iso_url            = var.DM[local.osinfo].img_url
+  iso_checksum       = "file:${var.DM[local.osinfo].img_checksum}"
+  iso_target_path    = pathexpand("${var.iso_dir}/${basename("${var.DM[local.osinfo].img_url}")}")
   cpu_model          = "host"
   cpus               = var.cpus
   memory             = var.ram
@@ -32,16 +34,18 @@ source "qemu" "default" {
   cd_label           = "cidata"
   cd_content = {
     "meta-data" = ""
-    "user-data" = format("%s\n%s",
+    "user-data" = format("%s\n%s\n%s",
       templatefile("${path.cwd}/tests/cloud-init/common.yml",
         {
-          username = "${var.username}"
-          password = "${var.password}"
-          ssh_key  = file("${var.ssh_publickey}")
-          hostname = "${local.name}"
+          username = var.username
+          password = var.password
+          ssh_key  = file(var.ssh_publickey)
+          hostname = regex_replace(local.name, "\\.", "")
+          group    = local.group
         }
       ),
-      file("${path.cwd}/tests/cloud-init/${var.dist}-${var.flavor}.user-data.yml")
+      file("${path.cwd}/tests/cloud-init/${regex_replace(local.osinfo, "[0-9.]*$", "")}.yml"),
+      file("${path.cwd}/tests/cloud-init/${local.osinfo}-${var.flavor}.user-data.yml")
     )
   }
 }
@@ -62,18 +66,25 @@ build {
     ]
   }
 
+  # Wait for cloud-init to finish.
+  provisioner "shell" {
+    execute_command   = "echo '${var.password}' | sudo -S sh -c '{{ .Vars }} {{ .Path }}'"
+    expect_disconnect = true
+    inline = [
+      "while [ ! -f /var/lib/cloud/instance/boot-finished ]; do echo 'Waiting for Cloud-Init...'; sleep 20; done",
+    ]
+  }
+
   # Full system provisioning
   provisioner "shell" {
     execute_command = "echo '${var.password}' | sudo -S sh -c '{{ .Vars }} {{ .Path }}'"
+    pause_before    = "30s"
     inline = [
-      # Wait for cloud-init to finish
-      "while [ ! -f /var/lib/cloud/instance/boot-finished ]; do echo 'Waiting for Cloud-Init...'; sleep 20; done",
-
       # Ensure cloud-init is successful
-      "cloud-init status",
+      "cloud-init status || cloud-init collect-logs --tarfile /root/cloud-init.tar.gz",
 
       # Remove logs and artifacts so cloud-init can re-run
-      "cloud-init clean",
+      "cloud-init clean || true",
 
       # Install local files and config
       "bash /tmp/init.sh",

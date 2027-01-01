@@ -3,7 +3,7 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,6 +13,9 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/devices-usb>
   include <abstractions/disks-read>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/in/tcp>
+  include <abstractions/network/in/udp>
+  include <abstractions/network/netlink>
   include <abstractions/ssl_certs>
 
   capability chown,
@@ -24,12 +27,6 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
   capability net_admin,
   capability setfcap,
   capability sys_admin,
-
-  network inet dgram,
-  network inet6 dgram,
-  network inet stream,
-  network inet6 stream,
-  network netlink raw,
 
   mount fstype=tmpfs options in (rw, nosuid, nodev, noexec) -> @{run}/containerd/io.containerd.grpc.v1.cri/sandboxes/@{hex}/shm/,
   mount -> /var/lib/containerd/tmpmounts/containerd-mount@{int}/,
@@ -46,11 +43,12 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  @{bin}/apparmor_parser          rPx,
+  @{sbin}/apparmor_parser         rPx,
   @{bin}/containerd-shim-runc-v2  rPx,
   @{bin}/kmod                     rPx,
   @{bin}/unpigz                  rPUx,
   /{usr/,}{local/,}{s,}bin/zfs    rPx,
+  @{bin}/mkfs.erofs              rPUx,
 
   / r,
 
@@ -59,6 +57,7 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
   /opt/cni/bin/bandwidth rPx,
   /opt/cni/bin/calico    rPx,
 
+  /etc/cdi/{,**} r,
   /etc/calico/ rw,
   /etc/cni/ rw,
   /etc/cni/{,**} r,
@@ -76,7 +75,7 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
   /var/lib/kubelet/seccomp/{,**} r,
   /var/lib/security-profiles-operator/{,**} r,
 
-  /var/log/pods/**/@{int}.log{,*} w,
+  @{log}/pods/**/@{int}.log{,*} w,
 
   @{run}/calico/ w,
   @{run}/containerd/{,**} rwk,
@@ -85,14 +84,13 @@ profile containerd @{exec_path} flags=(attach_disconnected) {
   @{run}/netns/cni-@{uuid} rw,
   @{run}/nri/ w,
   @{run}/nri/nri.sock rw,
-  @{run}/systemd/notify w,
 
-        /tmp/cri-containerd.apparmor.d@{int} rwl,
-        /tmp/ctd-volume@{int}/{,**} rw,
-  owner @{tmp}/** rwkl,
-  owner /var/tmp/** rwkl,
+  /tmp/cri-containerd.apparmor.d@{int} rwl,
+  /tmp/ctd-volume@{int}/{,**} rw,
 
   @{sys}/fs/cgroup/kubepods/** r,
+  @{sys}/fs/cgroup/system.slice/containerd.service/cpu.max r,
+  @{sys}/kernel/mm/hugepages/ r,
   @{sys}/kernel/security/apparmor/profiles r,
   @{sys}/module/apparmor/parameters/enabled r,
 

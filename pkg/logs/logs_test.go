@@ -25,6 +25,7 @@ var (
 			"sock_type":      "stream",
 			"protocol":       "0",
 			"requested_mask": "send receive",
+			"class":          "net",
 		},
 	}
 	refMan = AppArmorLogs{
@@ -39,6 +40,21 @@ var (
 			"requested_mask": "x",
 			"denied_mask":    "x",
 			"error":          "-1",
+			"fsuid":          "1000",
+			"ouid":           "1000",
+			"FSUID":          "user",
+			"OUID":           "user",
+		},
+	}
+	refQuote = AppArmorLogs{
+		{
+			"apparmor":       "DENIED",
+			"profile":        "quote-name",
+			"operation":      "mknod",
+			"name":           `/a"b`,
+			"target":         "/tmp/b",
+			"comm":           "foo",
+			"requested_mask": "r",
 			"fsuid":          "1000",
 			"ouid":           "1000",
 			"FSUID":          "user",
@@ -81,7 +97,7 @@ func TestAppArmorEvents(t *testing.T) {
 			want: AppArmorLogs{
 				{
 					"apparmor":       "ALLOWED",
-					"profile":        "@{bin}/httpd2-prefork//vhost_foo",
+					"profile":        "@{sbin}/httpd2-prefork//vhost_foo",
 					"operation":      "rename_dest",
 					"name":           "@{HOME}/foo.bar.in/httpdocs/apparmor/images/test/image 1.jpg",
 					"comm":           "httpd2-prefork",
@@ -117,7 +133,7 @@ func TestAppArmorEvents(t *testing.T) {
 			want: AppArmorLogs{
 				{
 					"apparmor":       "ALLOWED",
-					"profile":        "/sbin/klogd",
+					"profile":        "@{sbin}/klogd",
 					"operation":      "file_mmap",
 					"name":           "var@{run}/nscd/passwd",
 					"comm":           "id",
@@ -170,12 +186,90 @@ func TestAppArmorEvents(t *testing.T) {
 				},
 			},
 		},
+		{
+			name:  "hex_quote_in_value",
+			event: `type=AVC msg=audit(1111111111.111:1111): apparmor="DENIED" operation="open" profile="foo" name=2F746D702F78222070726F66696C653D226F74686572 pid=1234 comm=7265717565737465645F6D61736B3D227722 requested_mask="r"`,
+			want: AppArmorLogs{
+				{
+					"apparmor":       "DENIED",
+					"profile":        "foo",
+					"operation":      "open",
+					"name":           `/tmp/x" profile="other`,
+					"comm":           `requested_mask="w"`,
+					"requested_mask": "r",
+				},
+			},
+		},
+		{
+			name:  "resolve_at_closing_quote",
+			event: `apparmor="DENIED" operation="open" profile="foo" name="/usr/lib/x86_64-linux-gnu" comm="foo" requested_mask="r"`,
+			want: AppArmorLogs{
+				{
+					"apparmor":       "DENIED",
+					"profile":        "foo",
+					"operation":      "open",
+					"name":           "@{lib}/@{multiarch}",
+					"comm":           "foo",
+					"requested_mask": "r",
+				},
+			},
+		},
+		{
+			name:  "hex_apparmor_key_in_value",
+			event: `type=AVC msg=audit(1111111111.111:1111): apparmor="DENIED" operation="open" profile=61707061726D6F723D2244454E49454422 name="/tmp/a" pid=1234 comm="foo" requested_mask="r"`,
+			want: AppArmorLogs{
+				{
+					"apparmor":       "DENIED",
+					"profile":        `apparmor="DENIED"`,
+					"operation":      "open",
+					"name":           "/tmp/a",
+					"comm":           "foo",
+					"requested_mask": "r",
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			file := strings.NewReader(tt.event)
-			if got := New(file, ""); !reflect.DeepEqual(got, tt.want) {
+			if got := New(file, "", ""); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("New() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_regResolveLogs(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{
+			name:  "usr bin",
+			value: "/usr/bin/gpg",
+			want:  "@{bin}/gpg",
+		},
+		{
+			name:  "bin",
+			value: "/bin/gpgconf",
+			want:  "@{bin}/gpgconf",
+		},
+		{
+			name:  "sbin",
+			value: "/sbin/ldconfig",
+			want:  "@{sbin}/ldconfig",
+		},
+		{
+			name:  "nested bin",
+			value: "/opt/foo/bin/foo",
+			want:  "/opt/foo/bin/foo",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := regResolveLogs.Replace(tt.value); got != tt.want {
+				t.Errorf("regResolveLogs.Replace() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -183,9 +277,10 @@ func TestAppArmorEvents(t *testing.T) {
 
 func TestNew(t *testing.T) {
 	tests := []struct {
-		name string
-		path string
-		want AppArmorLogs
+		name      string
+		namespace string
+		path      string
+		want      AppArmorLogs
 	}{
 		{
 			name: "dnsmasq",
@@ -286,14 +381,145 @@ func TestNew(t *testing.T) {
 					"FSUID":          "user",
 					"OUID":           "user",
 				},
+				{
+					"apparmor":       "ALLOWED",
+					"operation":      "link",
+					"class":          "file",
+					"profile":        "startplasma",
+					"name":           "@{user_cache_dirs}/ksycoca5_de_LQ6f0J2qZg4vOKgw2NbXuW7iuVU=.rSxlFV",
+					"target":         "@{user_cache_dirs}/#@{int}",
+					"comm":           "startplasma-way",
+					"denied_mask":    "k",
+					"requested_mask": "k",
+					"fsuid":          "1000",
+					"ouid":           "1000",
+					"FSUID":          "seeker",
+					"OUID":           "seeker",
+				},
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			file, _ := os.Open(tt.path)
-			if got := New(file, tt.name); !reflect.DeepEqual(got, tt.want) {
+			if got := New(file, tt.name, tt.namespace); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("New() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoad(t *testing.T) {
+	tests := []struct {
+		name      string
+		namespace string
+		path      string
+		want      AppArmorLogs
+	}{
+		{
+			name: "dnsmasq",
+			path: filepath.Join(testdata, "aa-log"),
+			want: AppArmorLogs{
+				{
+					"apparmor":       "DENIED",
+					"profile":        "dnsmasq",
+					"operation":      "open",
+					"name":           "@{PROC}/sys/kernel/osrelease",
+					"comm":           "dnsmasq",
+					"requested_mask": "r",
+					"denied_mask":    "r",
+				},
+				{
+					"apparmor":       "DENIED",
+					"profile":        "dnsmasq",
+					"operation":      "open",
+					"name":           "@{PROC}/1/environ",
+					"comm":           "dnsmasq",
+					"requested_mask": "r",
+					"denied_mask":    "r",
+				},
+				{
+					"apparmor":       "DENIED",
+					"profile":        "dnsmasq",
+					"operation":      "open",
+					"name":           "@{PROC}/cmdline",
+					"comm":           "dnsmasq",
+					"requested_mask": "r",
+					"denied_mask":    "r",
+				},
+			},
+		},
+		{
+			name: "kmod",
+			path: filepath.Join(testdata, "aa-log"),
+			want: refKmod,
+		},
+		{
+			name: "man",
+			path: filepath.Join(testdata, "aa-log"),
+			want: refMan,
+		},
+		{
+			name: "power-profiles-daemon",
+			path: filepath.Join(testdata, "aa-log"),
+			want: AppArmorLogs{
+				{
+					"addr":       "?",
+					"apparmor":   "ALLOWED",
+					"bus":        "system",
+					"interface":  "org.freedesktop.DBus",
+					"mask":       "send",
+					"member":     "AddMatch",
+					"name":       "org.freedesktop.DBus",
+					"operation":  "dbus_method_call",
+					"path":       "/org/freedesktop/DBus",
+					"peer_label": "dbus-daemon",
+					"profile":    "power-profiles-daemon",
+				},
+			},
+		},
+		{
+			name: "quote-name",
+			path: filepath.Join(testdata, "aa-log"),
+			want: refQuote,
+		},
+		{
+			name: "trailing-owner",
+			path: filepath.Join(testdata, "aa-log"),
+			want: AppArmorLogs{
+				{
+					"apparmor":  "DENIED",
+					"profile":   "trailing-owner",
+					"operation": "open",
+					"fsuid":     "1000",
+					"ouid":      "1000",
+					"FSUID":     "user",
+					"OUID":      "user",
+				},
+			},
+		},
+		{
+			name: "trailing-arrow",
+			path: filepath.Join(testdata, "aa-log"),
+			want: AppArmorLogs{
+				{
+					"apparmor":  "DENIED",
+					"profile":   "trailing-arrow",
+					"operation": "link",
+					"name":      "/tmp/a",
+					"fsuid":     "1000",
+					"ouid":      "1000",
+					"FSUID":     "user",
+					"OUID":      "user",
+				},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			file, _ := os.Open(tt.path)
+			if got := Load(file, tt.name, tt.namespace); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("Load() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -320,6 +546,11 @@ func TestAppArmorLogs_String(t *testing.T) {
 			aaLogs: refPowerProfiles,
 			want:   "\033[1;32mALLOWED\033[0m \033[34mpower-profiles-daemon\033[0m \033[33mdbus_method_call\033[0m \033[35morg.freedesktop.DBus\033[0m \033[1;31msend\033[0m \033[36mbus=system\033[0m path=\033[37m/org/freedesktop/DBus\033[0m interface=\033[37morg.freedesktop.DBus\033[0m member=\033[32mAddMatch\033[0m peer_label=dbus-daemon addr=?\n",
 		},
+		{
+			name:   "quote-name",
+			aaLogs: refQuote,
+			want:   "\033[1;31mDENIED \033[0m \033[34mquote-name\033[0m \033[33mmknod\033[0m\033[35m owner\033[0m \033[35m\"/a\"\"b\"\033[0m -> \033[35m/tmp/b\033[0m comm=foo requested_mask=\033[1;31mr\033[0m\n",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -345,13 +576,13 @@ func TestAppArmorLogs_ParseToProfiles(t *testing.T) {
 					Rules: aa.Rules{
 						&aa.Unix{
 							Base:     aa.Base{FileInherit: true},
-							Access:   []string{"send", "receive"},
+							Access:   aa.MustAccess(aa.UNIX, "send", "receive"),
 							Type:     "stream",
 							Protocol: "0",
 						},
 						&aa.Unix{
 							Base:     aa.Base{FileInherit: true},
-							Access:   []string{"send", "receive"},
+							Access:   aa.MustAccess(aa.UNIX, "send", "receive"),
 							Type:     "stream",
 							Protocol: "0",
 						},
@@ -361,13 +592,65 @@ func TestAppArmorLogs_ParseToProfiles(t *testing.T) {
 					Header: aa.Header{Name: "power-profiles-daemon"},
 					Rules: aa.Rules{
 						&aa.Dbus{
-							Access:    []string{"send"},
+							Access:    aa.MustAccess(aa.DBUS, "send"),
 							Bus:       "system",
 							Path:      "/org/freedesktop/DBus",
 							Interface: "org.freedesktop.DBus",
 							Member:    "AddMatch",
 							PeerName:  "org.freedesktop.DBus",
 							PeerLabel: "dbus-daemon",
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "namespace-separated",
+			aaLogs: AppArmorLogs{
+				{
+					"apparmor":       "ALLOWED",
+					"profile":        "podman",
+					"operation":      "file_inherit",
+					"comm":           "podman",
+					"family":         "unix",
+					"sock_type":      "stream",
+					"protocol":       "0",
+					"requested_mask": "send receive",
+					"class":          "net",
+				},
+				{
+					"apparmor":       "ALLOWED",
+					"namespace":      "root//podman",
+					"profile":        "podman",
+					"operation":      "file_inherit",
+					"comm":           "exe",
+					"family":         "unix",
+					"sock_type":      "dgram",
+					"protocol":       "0",
+					"requested_mask": "send receive",
+					"class":          "net",
+				},
+			},
+			want: map[string]*aa.Profile{
+				"podman": {
+					Header: aa.Header{Name: "podman"},
+					Rules: aa.Rules{
+						&aa.Unix{
+							Base:     aa.Base{FileInherit: true},
+							Access:   aa.MustAccess(aa.UNIX, "send", "receive"),
+							Type:     "stream",
+							Protocol: "0",
+						},
+					},
+				},
+				":podman:podman": {
+					Header: aa.Header{Name: "podman", NameSpace: "podman"},
+					Rules: aa.Rules{
+						&aa.Unix{
+							Base:     aa.Base{FileInherit: true},
+							Access:   aa.MustAccess(aa.UNIX, "send", "receive"),
+							Type:     "dgram",
+							Protocol: "0",
 						},
 					},
 				},

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,18 +11,11 @@ include <tunables/global>
 profile light-locker @{exec_path} {
   include <abstractions/base>
   include <abstractions/dconf-write>
-  include <abstractions/X>
-  include <abstractions/gtk>
-  include <abstractions/fonts>
+  include <abstractions/desktop>
   include <abstractions/fontconfig-cache-read>
-  include <abstractions/freedesktop.org>
   include <abstractions/nameservice-strict>
-  include <abstractions/wayland>
 
   @{exec_path} mr,
-
-        @{PROC}/1/cgroup r,
-  owner @{PROC}/@{pid}/cgroup r,
 
   # when locking the screen and switching/closing sessions
   @{run}/systemd/sessions/* r,
@@ -33,8 +26,11 @@ profile light-locker @{exec_path} {
   @{sys}/devices/@{pci}/subsystem_vendor r,
   @{sys}/devices/@{pci}/subsystem_device r,
 
+        @{PROC}/1/cgroup r,
+  owner @{PROC}/@{pid}/cgroup r,
+
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/light-locker>
 }

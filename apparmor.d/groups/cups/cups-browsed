@@ -2,23 +2,26 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/cups-browsed
-profile cups-browsed @{exec_path} {
+@{exec_path} = @{sbin}/cups-browsed
+profile cups-browsed @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/avahi-observe>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.Avahi>
-  include <abstractions/bus/org.freedesktop.NetworkManager>
+  include <abstractions/bus/system/org.freedesktop.Avahi.RecordBrowser>
+  include <abstractions/bus/system/org.freedesktop.Avahi.Server>
+  include <abstractions/bus/system/org.freedesktop.Avahi.ServiceBrowser>
+  include <abstractions/bus/system/org.freedesktop.Avahi.ServiceResolver>
   include <abstractions/cups-client>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
   include <abstractions/p11-kit>
 
   capability net_admin,
   capability net_bind_service,
-  capability sys_nice,
 
   network inet dgram,
   network inet6 dgram,
@@ -26,28 +29,29 @@ profile cups-browsed @{exec_path} {
   network inet6 stream,
   network netlink raw,
 
-  dbus receive bus=system path=/
-       interface=org.freedesktop.Avahi.Server
-       member=StateChanged
-       peer=(name=:*, label=avahi-daemon),
+  #aa:dbus talk bus=system name=org.cups.cupsd.Notifier label=cups-notifier-dbus
 
   dbus receive bus=system path=/org/freedesktop/NetworkManager
        interface=org.freedesktop.NetworkManager
        member=CheckPermissions
-       peer=(name=:*, label=NetworkManager),
+       peer=(name=@{busname}, label=NetworkManager),
 
   @{exec_path} mr,
+
+  @{bin}/ippfind rPx,
 
   /usr/share/cups/locale/{,**} r,
 
   /etc/cups/{,**} r,
 
-  /var/cache/cups/{,**} rw,
-  /var/log/cups/{,**} rw,
+  @{log}/cups/{,**} rw,
+
+        /var/cache/cups/{,**} rw,
+  owner /var/cache/cups-browsed/{,**} rw,
+
+  owner @{tmp}/@{hex} rw,
 
   @{run}/cups/certs/* r,
-
-  @{PROC}/sys/net/ipv6/conf/all/disable_ipv6 r,
 
   include if exists <local/cups-browsed>
 }

@@ -2,16 +2,15 @@
 # Copyright (C) 2020-2022 Mikhail Morfikov
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
+#aa:lint ignore=dangerous-exec
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
+
+  include <abstractions/path>
 
   @{bin}/**                     PUx,
+  @{sbin}/**                    PUx,
   /usr/local/{s,}bin/**         PUx,
-
-  @{bin}/                       r,
-  /                             r,
-  /usr/                         r,
-  /usr/local/{s,}bin/           r,
 
   include if exists <abstractions/app-launcher-root.d>
 

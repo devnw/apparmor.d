@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,14 +11,19 @@ include <tunables/global>
 profile systemd-networkd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.hostname1>
+  include <abstractions/bus/system/org.freedesktop.hostname1>
   include <abstractions/common/systemd>
+  include <abstractions/nameservice-strict>
+  include <abstractions/sys/dmi>
 
   capability bpf,
   capability net_admin,
   capability net_bind_service,
   capability net_broadcast,
   capability net_raw,
+  capability setgid, # FIXME: setgid, setpcap setuid are not needed when used as systemd service
+  capability setpcap,
+  capability setuid,
   capability sys_admin,
 
   network inet dgram,
@@ -31,6 +36,8 @@ profile systemd-networkd @{exec_path} flags=(attach_disconnected) {
 
   unix bind type=stream addr=@@{udbus}/bus/systemd-network/bus-api-network,
 
+  signal receive set=usr2 peer=@{p_systemd},
+
   #aa:dbus own bus=system name=org.freedesktop.network1
 
   dbus send bus=system path=/org/freedesktop/hostname1
@@ -40,43 +47,60 @@ profile systemd-networkd @{exec_path} flags=(attach_disconnected) {
   dbus send bus=system path=/org/freedesktop/hostname1
        interface=org.freedesktop.hostname1
        member=SetHostname
-       peer=(name=org.freedesktop.hostname1, label=systemd-hostnamed),
+       peer=(name=org.freedesktop.hostname1, label="@{p_systemd_hostnamed}"),
 
   @{exec_path} mr,
 
   /var/lib/dbus/machine-id r,
   /etc/machine-id r,
 
-  /etc/systemd/networkd.conf r,
+  /etc/systemd/network.conf r,
   /etc/systemd/network/{,**} r,
+  /etc/systemd/networkd.conf r,
+  /etc/systemd/networkd.conf.d/{,**} r,
 
   /etc/networkd-dispatcher/carrier.d/{,*} r,
 
-  @{att}/ r,
-  @{att}/@{run}/systemd/notify rw,
+  @{run}/mount/utab r,
+  @{run}/systemd/network/{,**} r,
 
   owner @{att}/var/lib/systemd/network/ r,
+  owner @{att}/var/lib/systemd/network/dhcp-server-lease/* rw,
 
-        @{run}/systemd/network/ r,
+        /var/lib/systemd/network/ r,
+  owner /var/lib/systemd/network/ rw,
+  owner /var/lib/systemd/network/** rwk,
+
         @{run}/systemd/network/*.network r,
   owner @{run}/systemd/netif/** rw,
 
-  @{run}/udev/data/n@{int} r,
+  @{run}/udev/data/n@{int} r,             # For network interfaces
 
   @{sys}/devices/@{pci}/ r,
+  @{sys}/devices/@{pci}/aer/ r,
+  @{sys}/devices/@{pci}/link/ r,
+  @{sys}/devices/@{pci}/power/ r,
   @{sys}/devices/@{pci}/rfkill@{int}/* r,
-  @{sys}/devices/**/net/** r,
-  @{sys}/devices/virtual/dmi/id/{sys,board,bios}_vendor r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/product_version r,
+  @{sys}/devices/@{pci}/wakeup/ r,
+  @{sys}/devices/**/infiniband/ r,
+  @{sys}/devices/**/msi_irqs/ r,
+  @{sys}/devices/**/net/{,**} r,
+  @{sys}/devices/**/phy@{int}/** r,
+  @{sys}/devices/**/uevent r,
+  @{sys}/firmware/devicetree/base/ r,
+  @{sys}/firmware/devicetree/base/compatible r,
   @{sys}/fs/cgroup/ r,
+  @{sys}/fs/cgroup/system.slice/networkd-*.service/ r,
   @{sys}/kernel/btf/vmlinux r,
 
         @{PROC}/@{pid}/cgroup r,
+        @{PROC}/@{pid}/mountinfo r,
+        @{PROC}/@{pid}/setgroups r,
         @{PROC}/pressure/* r,
         @{PROC}/sys/net/ipv{4,6}/** rw,
+        @{PROC}/version_signature r,
+        @{PROC}/@{pid}/net/psched r,
   owner @{PROC}/@{pid}/fdinfo/@{int} r,
-  owner @{PROC}/@{pid}/mountinfo r,
 
   include if exists <local/systemd-networkd>
 }

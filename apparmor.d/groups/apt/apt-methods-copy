@@ -3,13 +3,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/apt/methods/copy
 profile apt-methods-copy @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
@@ -20,10 +21,10 @@ profile apt-methods-copy @{exec_path} {
   capability setgid,
   capability setuid,
 
-  signal (receive) peer=apt,
-  signal (receive) peer=apt-get,
-  signal (receive) peer=aptitude,
-  signal (receive) peer=synaptic,
+  signal receive peer=apt,
+  signal receive peer=apt-get,
+  signal receive peer=aptitude,
+  signal receive peer=synaptic,
 
   @{exec_path} mr,
 
@@ -35,22 +36,15 @@ profile apt-methods-copy @{exec_path} {
   /etc/ r,
   /root/ r,
 
-  /etc/apt/apt.conf.d/{,*} r,
-  /etc/apt/apt.conf r,
-
-  /usr/share/dpkg/cputable r,
-  /usr/share/dpkg/tupletable r,
-
-        /var/lib/apt/lists/{,**} r,
   owner /var/lib/apt/lists/* rw,
   owner /var/lib/apt/lists/partial/* rw,
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
-  /var/log/cron-apt/temp w,
+  owner /dev/tty@{u8} rw,
+  @{log}/cron-apt/temp w,
 
   include if exists <local/apt-methods-copy>
 }

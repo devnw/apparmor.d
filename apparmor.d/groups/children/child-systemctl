@@ -3,13 +3,17 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-# Note: This profile does not specify an attachment path because it is
-# intended to be used only via "Px -> child-systemctl" exec transitions
-# from other profiles. We want to confine the systemctl(1) utility when
-# it is invoked from other confined applications, but not when it is
-# used in regular (unconfined) shell scripts or run directly by the user.
+# We want to confine the `systemctl(1)` utility when it is invoked from other
+# confined applications **for light operations**, but not when it is used in
+# regular (unconfined) shell scripts or run directly by the user.
+#
+# !!! note
+#
+#     This profile does not specify an attachment path because it is
+#     intended to be used only via `Px -> child-systemctl` exec transitions from
+#     other profiles.
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,8 +21,9 @@ include <tunables/global>
 profile child-systemctl flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/consoles>
   include <abstractions/common/systemd>
+  include <abstractions/consoles>
+  include <abstractions/journal-read>
   include <abstractions/wutmp>
 
   capability mknod,
@@ -35,14 +40,9 @@ profile child-systemctl flags=(attach_disconnected) {
 
   @{exec_path} mr,
 
-  /etc/machine-id r,
   /etc/systemd/user/{,**} rwl,
 
-  /{run,var}/log/journal/ r,
-  /{run,var}/log/journal/@{hex32}/ r,
-  /{run,var}/log/journal/@{hex32}/user-@{hex}.journal* r,
-  /{run,var}/log/journal/@{hex32}/system.journal* r,
-  /{run,var}/log/journal/@{hex32}/system@@{hex}.journal* r,
+  /var/lib/systemd/catalog/database r,
 
   @{run}/systemd/private rw,
 

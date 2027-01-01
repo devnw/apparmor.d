@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,16 +12,22 @@ profile systemd-hwdb @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/consoles>
 
   capability dac_override,
+  capability net_admin,
 
   @{exec_path} mr,
 
   @{lib}/udev/#@{int} rwl,
   @{lib}/udev/.#hwdb.bin{@{hex16},@{rand6}} wl -> @{lib}/udev/#@{int},
-  @{lib}/udev/hwdb.bin w,
+  @{lib}/udev/hwdb.bin wl -> @{lib}/udev/#@{int},
 
+  /etc/udev/ r,
   /etc/udev/.#hwdb.bin{@{hex16},@{rand6}} wl ->  /etc/udev/#@{int},
-  /etc/udev/hwdb.bin w,
+  /etc/udev/.#hwdb.bin@{hex16} rw,
+  /etc/udev/#@{int} rw,
+  /etc/udev/hwdb.bin wl -> @{lib}/udev/#@{int},
   /etc/udev/hwdb.d/{,*} r,
+
+  / r,
 
   owner @{PROC}/@{pid}/stat r,
 

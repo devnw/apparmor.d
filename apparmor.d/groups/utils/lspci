@@ -3,7 +3,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,11 +13,13 @@ profile lspci @{exec_path} flags=(attach_disconnected) {
   include <abstractions/consoles>
   include <abstractions/nameservice-strict>
 
+  capability dac_read_search,
   capability sys_admin,
 
-  @{exec_path} mr,
+  network inet dgram,
+  network inet6 dgram,
 
-  /app/lib/libzypak-preload-host*.so rm,
+  @{exec_path} mr,
 
   /usr/share/hwdata/pci.ids r,
   /usr/share/misc/pci.ids r,
@@ -37,13 +39,16 @@ profile lspci @{exec_path} flags=(attach_disconnected) {
   @{sys}/bus/pci/slots/@{int}-@{int}/address r,
   @{sys}/bus/pci/slots/@{int}/address r,
   @{sys}/devices/@{pci}/** r,
+  @{sys}/devices/**/@{uuid}/@{pci}/** r,
   @{sys}/module/compression r,
 
   @{PROC}/bus/pci/devices r,
   @{PROC}/cmdline r,
   @{PROC}/ioports r,
 
-  deny @{user_share_dirs}/gvfs-metadata/* r,
+  # file_inherit
+  deny owner @{user_share_dirs}/gvfs-metadata/* r,
+  deny owner @{user_cache_dirs}/*/** rw,
 
   include if exists <local/lspci>
 }

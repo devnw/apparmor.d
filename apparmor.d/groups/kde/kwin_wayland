@@ -2,140 +2,199 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/kwin_wayland
-profile kwin_wayland @{exec_path} flags=(attach_disconnected mediate_deleted) {
+profile kwin_wayland @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
   include <abstractions/app-launcher-user>
+  include <abstractions/audio-client>
+  include <abstractions/bus-session>
+  include <abstractions/bus/system/org.freedesktop.locale1>
+  include <abstractions/common/kde>
   include <abstractions/fontconfig-cache-write>
-  include <abstractions/graphics>
-  include <abstractions/kde-strict>
+  include <abstractions/input>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-shader-cache>
+  include <abstractions/sys/dmi>
+  include <abstractions/udev/sd>
 
+  # See https://community.kde.org/Distributions/Packaging_Recommendations#KWin_package_configuration
   capability sys_nice,
+
   capability sys_ptrace,
-
-  ptrace (read),
-
-  signal (receive) set=term peer=sddm,
-  signal (receive) set=(kill, term) peer=kwin_wayland_wrapper,
-  signal (send) set=(kill, term) peer=xwayland,
 
   network netlink raw,
 
+  signal receive set=term peer=sddm,
+  signal receive set=(kill, term) peer=kwin_wayland_wrapper,
+  signal send set=usr1 peer=kscreenlocker_greet,
+  signal send set=(abrt kill term),
+
+  ptrace read,
+
+  unix type=stream peer=(label=xkbcomp),
+  unix type=stream peer=(label=xwayland),
+
+  #aa:dbus own bus=session name=org.freedesktop.a11y.Manager
+  #aa:dbus own bus=session name=org.freedesktop.ScreenSaver
+  #aa:dbus own bus=session name=org.kde.keyboard
+  #aa:dbus own bus=session name=org.kde.KeyboardLayouts path=/Layouts
+  #aa:dbus own bus=session name=org.kde.KGlobalAccel path=/kglobalaccel
+  #aa:dbus own bus=session name=org.kde.KWin
+  #aa:dbus own bus=session name=org.kde.NightColor path=/ColorCorrect
+  #aa:dbus own bus=session name=org.kde.screensaver
+  #aa:dbus own bus=session name=org.kde.touchpad
+
+  #aa:dbus talk bus=session name=org.kde.ActivityManager path=/ActivityManager label=kactivitymanagerd
+  #aa:dbus talk bus=session name=org.kde.Solid.PowerManagement label=kde-powerdevil
+
+  #aa:dbus talk bus=system name=org.freedesktop.login1 label=systemd-logind
+
   @{exec_path} mr,
+
+  @{sh_path} mr,
+
+  @{lib}/{,@{multiarch}/libexec/}kwin_killer_helper rix,
+  @{lib}/plasma-setup-xwayland rPUx,
 
   /etc/xdg/Xwayland-session.d/00-at-spi Cx -> at-spi,
   /etc/xdg/Xwayland-session.d/00-pulseaudio-x11 Cx -> pulseaudio,
+  /etc/xdg/Xwayland-session.d/10-ibus-x11 Cx -> ibus,
   #aa:exec kscreenlocker_greet
 
-  /usr/share/color-schemes/*.colors r,
+  /usr/share/color/icc/{,**} r,
   /usr/share/desktop-directories/*.directory r,
+  /usr/share/kf6/searchproviders/{,*} r,
   /usr/share/kglobalaccel/{,**} r,
+  /usr/share/krunner/dbusplugins/{,*} r,
   /usr/share/kservices{5,6}/{,**} r,
   /usr/share/kservicetypes5/{,*.desktop} r,
   /usr/share/kwin/{,**} r,
+  /usr/share/kwin-wayland/{,**} r,
   /usr/share/libinput-*/{,**} r,
   /usr/share/libinput/{,**} r,
-  /usr/share/pipewire/client.conf r,
   /usr/share/plasma/desktoptheme/** r,
 
-  /etc/pipewire/client.conf.d/ r,
+  /etc/fstab r,
   /etc/xdg/** r,
 
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
-
   / r,
+
+  @{snap}/*/@{uid}/**.@{icon_ext} r,
+
   owner @{HOME}/ r,
 
-  owner @{sddm_cache_dirs}/#@{int} rwk,
-  owner @{sddm_cache_dirs}/fontconfig/* rwk,
-  owner @{sddm_cache_dirs}/fontconfig/*-le64.cache-@{int}.LCK l -> @{sddm_cache_dirs}/fontconfig/*-le64.cache-@{int}.TMP-@{rand6},
-  owner @{sddm_cache_dirs}/fontconfig/*-le64.cache-@{int}{,TMP-@{rand6},NEW,LCK} w,
-  owner @{sddm_cache_dirs}/ksycoca{5,6}_* rwkl  -> @{sddm_cache_dirs}/#@{int},
+  owner @{sddm_local_dirs}/ w,
+  owner @{sddm_share_dirs}/ w,
+  owner @{sddm_state_dirs}/ w,
 
-  owner @{sddm_config_dirs}/#@{int} rw,
-  owner @{sddm_config_dirs}/kcminputrc r,
-  owner @{sddm_config_dirs}/kdeglobals r,
-  owner @{sddm_config_dirs}/kglobalshortcutsrc.lock rwk,
-  owner @{sddm_config_dirs}/kglobalshortcutsrc{,.@{rand6}} rwl -> @{sddm_config_dirs}/#@{int},
-  owner @{sddm_config_dirs}/kwinrc.lock rwk,
-  owner @{sddm_config_dirs}/kwinrc{,.@{rand6}} rwl -> @{sddm_config_dirs}/#@{int},
+  owner @{sddm_cache_dirs}/kwin/ rw,
+  owner @{sddm_cache_dirs}/kwin/** rwlk,
+  owner @{sddm_cache_dirs}/kcrash-metadata/ w,
+  owner @{sddm_cache_dirs}/kwinsession.kcache rw,
 
-  owner @{user_cache_dirs}/ r,
-  owner @{user_cache_dirs}/ksvg-elements r,
+  owner @{sddm_config_dirs}/kglobalshortcutsrc@{atomic} rwlk,
+  owner @{sddm_config_dirs}/kwinrulesrc@{atomic} rwlk,
+  owner @{sddm_config_dirs}/kwinoutputconfig.json rw,
+  owner @{sddm_config_dirs}/kwinrc@{atomic} rwlk,
+  owner @{sddm_config_dirs}/kxkbrc r,
+
+  owner @{sddm_state_dirs}/kglobalshortcutsstaterc@{atomic} rwlk,
+
+  owner @{user_cache_dirs}/drkonqi/{,application-not-responding/} w,
+  owner @{user_cache_dirs}/drkonqi/application-not-responding/*.@{hex32}.*.json w,
+  owner @{user_cache_dirs}/ksvg-elements@{atomic} rwlk,
   owner @{user_cache_dirs}/kwin/ rw,
-  owner @{user_cache_dirs}/kwin/** rwkl -> @{user_cache_dirs}/kwin/**,
+  owner @{user_cache_dirs}/kwin/** rwlk -> @{user_cache_dirs}/kwin/**,
+  owner @{user_cache_dirs}/kwinsession.kcache rw,
   owner @{user_cache_dirs}/plasma_theme_*.kcache rw,
-  owner @{user_cache_dirs}/plasma-svgelements rw,
-  owner @{user_cache_dirs}/plasma-svgelements.@{rand6} rwl -> @{user_cache_dirs}/#@{int},
-  owner @{user_cache_dirs}/plasma-svgelements.lock rwk,
+  owner @{user_cache_dirs}/plasma-svgelements@{atomic} rwlk,
 
-  owner @{user_config_dirs}/#@{int} rwl,
-  owner @{user_config_dirs}/breezerc r,
+  owner @{user_config_dirs}/auroraerc r,
+  owner @{user_config_dirs}/breezerc@{atomic} rwlk,
+  owner @{user_config_dirs}/oxygenrc@{atomic} rwlk,
+  owner @{user_config_dirs}/kaccessrc r,
+  owner @{user_config_dirs}/kaccess.notifyrc r,
+  owner @{user_config_dirs}/kcminputrc@{atomic} rwlk,
+  owner @{user_config_dirs}/kde.org/ w,
+  owner @{user_config_dirs}/kde.org/kwin.conf@{atomic} rwlk,
   owner @{user_config_dirs}/kdedefaults/* r,
-  owner @{user_config_dirs}/kglobalshortcutsrc.lock rwk,
-  owner @{user_config_dirs}/kglobalshortcutsrc{,.@{rand6}} rwl -> @{user_config_dirs}/#@{int},
+  owner @{user_config_dirs}/kglobalshortcutsrc@{atomic} rwlk,
   owner @{user_config_dirs}/khotkeysrc r,
   owner @{user_config_dirs}/klaunchrc r,
+  owner @{user_config_dirs}/krunnerrc r,
   owner @{user_config_dirs}/kscreenlockerrc r,
+  owner @{user_config_dirs}/ksmserverrc r,
+  owner @{user_config_dirs}/kuriikwsfilterrc r,
   owner @{user_config_dirs}/kwinoutputconfig.json rw,
-  owner @{user_config_dirs}/kwinrc.lock rwk,
-  owner @{user_config_dirs}/kwinrc{,.@{rand6}} rwl -> @{user_config_dirs}/#@{int},
-  owner @{user_config_dirs}/kwinrulesrc r,
+  owner @{user_config_dirs}/kwinrc@{atomic} rwlk,
+  owner @{user_config_dirs}/kwinrulesrc@{atomic} rwlk,
   owner @{user_config_dirs}/kxkbrc r,
+  owner @{user_config_dirs}/Kvantum/{,**} r,
   owner @{user_config_dirs}/menus/** r,
-  owner @{user_config_dirs}/plasmarc r,
-  owner @{user_config_dirs}/session/* r,
 
+  owner @{user_share_dirs}/aurorae/themes/{,**} r,
+  owner @{user_share_dirs}/kate/sessions/{,*} r,
+  owner @{user_share_dirs}/konsole/{,*} r,
+  owner @{user_share_dirs}/krunnerstaterc r,
   owner @{user_share_dirs}/kscreen/* r,
+  owner @{user_share_dirs}/kwin/effects/{,**} r,
   owner @{user_share_dirs}/kwin/scripts/{,**} r,
+  owner @{user_share_dirs}/plasma/desktoptheme/{,**} r,
+  owner @{user_share_dirs}/smod/decorations/{,**} r,
+  owner @{user_share_dirs}/user-places.xbel r,
 
-  owner /dev/shm/.org.chromium.Chromium.@{rand6} rw,
+  owner @{user_state_dirs}/ w,
+  owner @{user_state_dirs}/kglobalshortcutsstaterc@{atomic} rwlk,
+  owner @{user_state_dirs}/kwinstaterc@{atomic} rwlk,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  owner       /dev/shm/.org.chromium.Chromium.@{rand6} rw,
+  owner @{att}/dev/shm/.org.chromium.Chromium.@{rand6} rw,
 
   @{sys}/bus/ r,
-  @{sys}/class/ r,
-  @{sys}/class/drm/ r,
-  @{sys}/class/input/ r,
   @{sys}/devices/**/uevent r,
-  @{sys}/devices/virtual/dmi/id/bios_vendor r,
-  @{sys}/devices/virtual/dmi/id/board_vendor r,
-  @{sys}/devices/virtual/dmi/id/product_name r,
-  @{sys}/devices/virtual/dmi/id/sys_vendor r,
 
-  @{run}/udev/data/+acpi:* r,             # for ACPI
+  @{run}/mount/utab r,
+
+  @{run}/udev/data/+acpi:* r,             # Exposes ACPI objects (power buttons, batteries, thermal)
   @{run}/udev/data/+dmi:* r,              # for motherboard info
-  @{run}/udev/data/+hid:* r,              # for HID subsystem
-  @{run}/udev/data/+input:input@{int} r,  # for mouse, keyboard, touchpad
+  @{run}/udev/data/+hid:* r,              # For Human Interface Device (mice, controllers, drawing tablets, scanners)
+  @{run}/udev/data/+i2c:* r,              # For Inter-Integrated Circuit, low-speed peripherals (sensors, EEPROMs, etc.)
   @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
-  @{run}/udev/data/+platform:* r,         # for ?
+  @{run}/udev/data/+platform:* r,         # Identifies onboard devices (laptop/board model, power controllers, thermal sensors)
   @{run}/udev/data/+serio:* r,            # for touchpad
-  @{run}/udev/data/+sound:card@{int} r,   # for sound card
-  @{run}/udev/data/+usb:* r,
+  @{run}/udev/data/+usb:* r,              # Identifies all USB devices
 
   @{run}/udev/data/c10:@{int} r,          # for non-serial mice, misc features
-  @{run}/udev/data/c13:@{int}  r,         # for /dev/input/*
   @{run}/udev/data/c189:@{int} r,         # for /dev/bus/usb/**
-  @{run}/udev/data/c226:@{int} r,         # for /dev/dri/card*
 
-  @{PROC}/@{pid}/task/@{tid}/comm rw,
+  owner @{run}/user/@{uid}/kwin-xwayland-eis-socket.@{int} w,
+  owner @{run}/user/@{uid}/kwin-xwayland-eis-socket.@{int}.lock rwk,
+  owner @{run}/user/@{uid}/wayland-@{int}.lock rwk,
+
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
+
+  @{PROC}/ r,
+  @{PROC}/@{pids}/cgroup r,
+  @{PROC}/@{pids}/maps r,
+  @{PROC}/@{pids}/mountinfo r,
+  @{PROC}/@{pids}/task/@{tid}/comm rw,
 
   @{att}/dev/input/event@{int} rw,
   @{att}/dev/dri/card@{int} rw,
 
   /dev/tty r,
-  /dev/tty@{int} rw,
+  /dev/tty@{u8} rw,
 
   profile at-spi {
     include <abstractions/base>
+    include <abstractions/bus-session>
+    include <abstractions/bus/session/org.a11y>
     include <abstractions/consoles>
+
+    unix bind type=stream addr=@@{udbus}/bus/busctl/busctl,
 
     @{sh_path}    r,
     @{bin}/busctl rix,
@@ -143,9 +202,12 @@ profile kwin_wayland @{exec_path} flags=(attach_disconnected mediate_deleted) {
     @{bin}/xprop  rPx,
 
     /etc/xdg/Xwayland-session.d/00-at-spi r,
+    /usr/share/color/icc/{,**} r,
 
-    /home/ r,
+          @{HOMEDIRS}/ r,
     owner @{HOME}/ r,
+
+    /dev/udmabuf rw,
 
     include if exists <local/kwin_wayland_at-spi>
   }
@@ -162,6 +224,21 @@ profile kwin_wayland @{exec_path} flags=(attach_disconnected mediate_deleted) {
     owner @{HOME}/ r,
 
     include if exists <local/kwin_wayland_pulseaudio>
+  }
+
+  profile ibus {
+    include <abstractions/base>
+    include <abstractions/consoles>
+
+    @{sh_path}    r,
+    @{lib}/{,ibus/}ibus-x11 Px,
+
+    /etc/xdg/Xwayland-session.d/10-ibus-x11 r,
+
+          @{HOMEDIRS}/ r,
+    owner @{HOME}/ r,
+
+    include if exists <local/kwin_wayland_ibus>
   }
 
   include if exists <local/kwin_wayland>

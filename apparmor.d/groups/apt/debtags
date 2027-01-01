@@ -3,23 +3,21 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/debtags
 profile debtags @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/consoles>
-  include <abstractions/common/apt>
   include <abstractions/python>
 
   #capability sys_tty_config,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
   @{bin}/dpkg rPx -> child-dpkg,
 
   owner @{PROC}/@{pid}/fd/ r,
@@ -35,10 +33,10 @@ profile debtags @{exec_path} {
   /var/lib/dbus/machine-id r,
   /etc/machine-id r,
 
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   # file_inherit
-  /var/log/cron-apt/temp w ,
+  @{log}/cron-apt/temp w ,
 
   include if exists <local/debtags>
 }

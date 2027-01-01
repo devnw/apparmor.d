@@ -1,0 +1,18 @@
+{{- /* apparmor.d - Full set of apparmor profiles */ -}}
+{{- /* Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io> */ -}}
+{{- /* SPDX-License-Identifier: GPL-2.0-only */ -}}
+
+{{- define "ptrace" -}}
+    {{- template "qualifier" . -}}
+    {{- "ptrace" -}}
+    {{- with .AccessStrings -}}
+        {{ " " }}{{ cjoin . }}
+    {{- end -}}
+    {{- .Padding 2 -}}
+    {{- with .Peer -}}
+        {{ " peer=" }}{{ . }}
+    {{- end -}}
+    {{- "," -}}
+    {{- .Padding 3 -}}
+    {{- template "comment" . -}}
+{{- end -}}

@@ -1,0 +1,69 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{devtools} += rust-analyzer harper-ls proc-macro-srv
+
+@{name} = code{,-oss} vscode{,-oss}
+@{config} = Code Code?-?OSS Code?-?Insiders
+@{config_dirs} = @{HOME}/.@{name} @{user_config_dirs}/@{config}
+@{ext_dirs} = @{config_dirs}/extensions
+@{lib_dirs} = @{ext_dirs}/
+
+@{exec_path} = @{lib_dirs}/**
+profile code-extensions @{exec_path} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/app/code-extension>
+  include <abstractions/bus-session>
+  include <abstractions/development>
+  include <abstractions/devrun>
+  include <abstractions/nameservice-strict>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/https>
+  include <abstractions/ssl_certs>
+
+  ptrace trace peer=code-extensions,
+
+  unix type=stream peer=(label=code-shells),
+  unix type=stream peer=(label=git),
+
+  dbus send bus=session path=/org/freedesktop/systemd1
+       interface=org.freedesktop.systemd1.Manager
+       member=GetUnitFileState
+       peer=(name=org.freedesktop.systemd1, label=unconfined),
+
+  @{exec_path} mrix,
+
+  owner @{lib_dirs}/{,**/}__pycache__/ w,
+  owner @{lib_dirs}/{,**/}__pycache__/**.pyc{,*} w,
+
+  owner @{config_dirs}/User/globalStorage/**/ w,
+
+  owner @{user_config_dirs}/git/* r,
+
+  owner @{user_projects_dirs}/ r,
+  owner @{user_projects_dirs}/** rwlk -> @{user_projects_dirs}/**,
+
+  # Allow extension self update. It is bad, but it is vscode fault
+  owner @{lib_dirs}/*/bin/** w,
+
+  #aa:lint ignore=too-wide
+  owner @{tmp}/** rwlk -> @{tmp}/**,
+
+  @{sys}/devices/system/node/ r,
+
+  @{PROC}/@{pid}/net/if_inet6 r,
+  @{PROC}/@{pid}/net/ipv6_route r,
+  @{PROC}/@{pid}/net/tcp r,
+  @{PROC}/sys/net/core/somaxconn r,
+
+  deny owner @{HOME}/ r,
+
+  include if exists <local/code-extensions>
+}
+
+# vim:syntax=apparmor

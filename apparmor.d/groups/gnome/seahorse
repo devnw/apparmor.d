@@ -2,23 +2,26 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
+@{domain} = org.gnome.seahorse
+@{path} = /org/gnome/seahorse
+
 @{exec_path} = @{bin}/seahorse
-profile seahorse @{exec_path} {
+profile seahorse @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.Avahi>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.freedesktop.secrets>
+  include <abstractions/audio-client>
+  include <abstractions/avahi-observe>
+  include <abstractions/cgroup-limits>
   include <abstractions/dconf-write>
   include <abstractions/gnome-strict>
+  include <abstractions/nameservice-strict>
   include <abstractions/p11-kit>
+  include <abstractions/pcscd>
+  include <abstractions/search-provider>
+  include <abstractions/secrets-service>
   include <abstractions/ssl_certs>
 
   #aa:dbus own bus=session name=org.gnome.seahorse.Application
@@ -31,11 +34,7 @@ profile seahorse @{exec_path} {
 
   @{open_path}    rPx -> child-open-help,
 
-  /etc/pki/trust/blocklist/ r,
-  /etc/gcrypt/hwf.deny r,
-  /etc/{,opensc/}opensc.conf r,
-
-  owner @{HOME}/@{XDG_SSH_DIR}/{,**} r,
+  owner @{user_ssh_dirs}/{,**} r,
 
   owner @{PROC}/@{pid}/fd/ r,
 

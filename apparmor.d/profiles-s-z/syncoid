@@ -2,7 +2,7 @@
 # Copyright (C) 2022 Jeroen Rijken
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,17 +15,14 @@ profile syncoid @{exec_path} flags=(complain) {
   @{exec_path} mr,
 
   @{sh_path}                     rix,
-  @{bin}/grep                    rix,
+  @{bin}/{,e}grep                rix,
   @{bin}/mbuffer                 rix,
-  @{bin}/perl                    rix,
   @{bin}/ps                      rPx,
   @{bin}/pv                      rix,
   /{usr/,}{local/,}{s,}bin/zfs   rPx,
   /{usr/,}{local/,}{s,}bin/zpool rPx,
 
   /etc/mbuffer.rc r,
-
-  @{PROC}/@{pids}/maps r,
 
   include if exists <local/syncoid>
 }

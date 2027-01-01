@@ -5,11 +5,20 @@
 # This abstraction is only required when an interactive shell is started.
 # Classic shell scripts do not need it.
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
 
+  include <abstractions/path>
+
+  # Bash files are required regardless of the shell used.
   include <abstractions/bash-strict>
-  include <abstractions/fish>
-  include <abstractions/zsh>
+
+  if "fish" in @{SHELL} {
+    include <abstractions/fish>
+  }
+
+  if "zsh" in @{SHELL} {
+    include <abstractions/zsh>
+  }
 
   include if exists <abstractions/shells.d>
 

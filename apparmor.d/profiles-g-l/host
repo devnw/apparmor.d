@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -18,12 +18,13 @@ profile host @{exec_path} {
   network inet6 dgram,
   network inet stream,
   network inet6 stream,
+  network netlink raw,
 
   @{exec_path} mr,
 
+        @{PROC}/sys/net/ipv{4,6}/ip_local_port_range r,
+        @{PROC}/version_signature r,
   owner @{PROC}/@{pids}/task/@{tid}/comm rw,
-
-  @{sys}/kernel/mm/transparent_hugepage/enabled r,
 
   include if exists <local/host>
 }

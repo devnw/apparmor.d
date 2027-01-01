@@ -432,6 +432,15 @@
 @{image_ext} += [xX][wW][dD] # xwd
 @{image_ext} += [xX][yY][zZ][eE] # xyze
 
+# Icons
+@{icon_ext}  = [pP][nN][gG] # png
+@{icon_ext} += [iI][cC][oO] # ico
+@{icon_ext} += [sS][vV][gG] # svg
+@{icon_ext} += [sS][vV][gG][zZ] # svgz
+@{icon_ext} += [jJ][pP][gG] # jpg
+@{icon_ext} += [jJ][pP][eE][gG] # jpeg
+@{icon_ext} += [xX][pP][mM] # xpm - X11 legacy
+
 # Models
 @{model_ext}  = [bB][aA][rR][yY] # bary
 @{model_ext} += [bB][sS][pP] # bsp
@@ -647,5 +656,8 @@
 
 # Dpkg maintainer's scripts
 @{dpkg_script_ext} = config templates preinst postinst prerm postrm
+
+# GPG Keyring extension
+@{gpg_ext} = asc gpg pgp
 
 # vim:syntax=apparmor

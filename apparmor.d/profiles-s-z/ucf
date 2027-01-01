@@ -3,25 +3,30 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/ucf
 profile ucf @{exec_path} {
   include <abstractions/base>
+  include <abstractions/common/debconf>
   include <abstractions/consoles>
   include <abstractions/perl>
 
-  @{exec_path} r,
+  capability dac_read_search,
+
+  mqueue getattr type=posix,
+
+  @{exec_path}          rix,
   @{sh_path}            rix,
 
   @{bin}/{,e}grep       rix,
+  @{bin}/{m,g,}awk      rix,
   @{bin}/basename       rix,
   @{bin}/cat            rix,
   @{bin}/cp             rix,
   @{bin}/dirname        rix,
-  @{bin}/{m,g,}awk      rix,
   @{bin}/getopt         rix,
   @{bin}/id             rix,
   @{bin}/md5sum         rix,
@@ -32,28 +37,35 @@ profile ucf @{exec_path} {
   @{bin}/sed            rix,
   @{bin}/seq            rix,
   @{bin}/stat           rix,
+  @{bin}/stty           rix,
   @{bin}/tr             rix,
-  @{bin}/which{,.debianutils} rix,
+  @{bin}/which{,.debianutils}  rix,
 
   @{bin}/dpkg-query     rpx,
   @{bin}/dpkg-divert    rPx,
   @{pager_path}         rCx -> child-pager,
 
-  /usr/share/debconf/frontend     rPx, # TODO: rCx -> debonc-frontend,
-
   # For md5sum
   /usr/share/** r,
 
   # For writing new config files
-  /etc/** rw,
+  /etc/** rw, #aa:lint ignore=too-wide
 
   # For shell pwd
   / r,
   /root/ r,
 
+  /var/lib/dpkg/info/ucf.templates r,
+  /var/lib/dpkg/tmp.ci/control r,
+
   owner /var/lib/ucf/** rw,
 
-  owner /tmp/tmp.@{rand10} r,
+  #aa:lint ignore=too-wide
+  /tmp/* r,
+
+  @{PROC}/@{pid}/mountinfo r,
+
+  deny capability sys_admin, # optional: no audit
 
   include if exists <local/ucf>
 }

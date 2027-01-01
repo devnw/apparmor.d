@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,7 +15,8 @@ profile qemu-bridge-helper @{exec_path} {
 
   network inet stream,
 
-  unix (send, receive) type=stream addr=none peer=(label=libvirtd),
+  unix (send, receive) type=stream peer=(label=libvirtd),
+  unix (send, receive) type=stream peer=(label=virtqemud),
 
   signal receive set=term peer=libvirtd,
 

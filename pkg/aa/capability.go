@@ -6,6 +6,7 @@ package aa
 
 import (
 	"fmt"
+	"strings"
 )
 
 const CAPABILITY Kind = "capability"
@@ -40,7 +41,7 @@ func newCapability(q Qualifier, rule rule) (Rule, error) {
 		Base:      newBase(rule),
 		Qualifier: q,
 		Names:     names,
-	}, nil
+	}, rule.ValidateMapKeys([]string{})
 }
 
 func newCapabilityFromLog(log map[string]string) Rule {
@@ -48,6 +49,16 @@ func newCapabilityFromLog(log map[string]string) Rule {
 		Base:      newBaseFromLog(log),
 		Qualifier: newQualifierFromLog(log),
 		Names:     Must(toValues(CAPABILITY, "name", log["capname"])),
+	}
+}
+
+func (r *Capability) mergeKey(b *strings.Builder) {
+	writeQualifierKey(b, r.Qualifier)
+	for i, n := range r.Names {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(n)
 	}
 }
 

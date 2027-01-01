@@ -1,0 +1,56 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+# systemd service: `dmesg.service`
+#
+# ```sh
+# /usr/bin/savelog -m640 -q -p -n -c 5 @{log}/dmesg
+# /bin/journalctl --boot 0 --dmesg --output short-monotonic --quiet --no-pager --no-hostname
+# /bin/chgrp adm @{log}/dmesg
+# /bin/chmod 0640 @{log}/dmesg
+# ```
+#
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+profile dmesg.service flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/journal-write>
+  include <abstractions/nameservice-strict>
+
+  capability chown,
+  capability fsetid,
+  capability sys_admin,
+
+  ptrace read peer=@{p_systemd},
+
+  @{sh_path}           r,
+  @{bin}/basename     ix,
+  @{bin}/chgrp       rix,
+  @{bin}/chmod       rix,
+  @{bin}/chown        ix,
+  @{bin}/date         ix,
+  @{bin}/dirname      ix,
+  @{bin}/gzip         ix,
+  @{bin}/journalctl    r,
+  @{bin}/ln           ix,
+  @{bin}/mv           ix,
+  @{bin}/rm           ix,
+  @{bin}/savelog     rix,
+  @{bin}/touch        ix,
+
+  @{log}/ r,
+  @{log}/dmesg rw,
+  @{log}/dmesg.* rwl -> @{log}/dmesg,
+
+  @{PROC}/1/environ r,
+  @{PROC}/cmdline r,
+  @{PROC}/sys/kernel/osrelease r,
+
+  include if exists <local/dmesg.service>
+}
+
+# vim:syntax=apparmor

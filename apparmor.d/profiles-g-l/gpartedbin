@@ -3,18 +3,19 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/gpartedbin @{lib}/{,gparted/}gpartedbin
-profile gpartedbin @{exec_path} {
+@{exec_path} = @{sbin}/gpartedbin @{lib}/{,gparted/}gpartedbin
+profile gpartedbin @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/disks-write>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/nameservice-strict>
+  include <abstractions/consoles>
 
   capability dac_override,
   capability dac_read_search,
@@ -30,40 +31,46 @@ profile gpartedbin @{exec_path} {
 
   @{sh_path}        rix,
 
-  @{bin}/blkid      rPx,
-  @{bin}/dmidecode  rPx,
-  @{bin}/hdparm     rPx,
+  @{sbin}/blkid     rPx,
+  @{sbin}/dmidecode rPx,
+  @{sbin}/hdparm    rPx,
   @{bin}/kmod       rPx,
 
-  @{bin}/mount      rCx -> mount,
-  @{bin}/udevadm    rCx -> udevadm,
-  @{bin}/umount     rCx -> umount,
+  @{bin}/dbus-launch   rCx -> bus,
+  @{bin}/mount         rCx -> mount,
+  @{bin}/udevadm       rCx -> udevadm,
+  @{bin}/umount        rCx -> umount,
 
-  @{bin}/btrfs      rPx,
-  @{bin}/btrfstune  rPx,
-  @{bin}/dmraid     rPUx,
-  @{bin}/dmsetup    rPUx,
-  @{bin}/dumpe2fs   rPx,
-  @{bin}/e2fsck     rPx,
-  @{bin}/e2image    rPx,
-  @{bin}/fsck.*     rPUx,
-  @{bin}/lvm        rPUx,
-  @{bin}/mdadm      rPUx,
-  @{bin}/mke2fs     rPx,
-  @{bin}/mkfs.*     rPUx,
-  @{bin}/mkntfs     rPx,
-  @{bin}/mkswap     rPx,
+  @{sbin}/btrfs     rPx,
+  @{sbin}/btrfstune rPx,
+  @{sbin}/dmraid    rPUx,
+  @{sbin}/dmsetup   rPUx,
+  @{sbin}/dumpe2fs  rPx,
+  @{sbin}/e2fsck    rPx,
+  @{sbin}/e2image   rPx,
+  @{sbin}/e2label   rPx,
+  @{bin}/exfatfsck  rix,
+  @{sbin}/fatlabel  rPx,
+  @{sbin}/fsck.*    rPUx,
+  @{sbin}/lvm       rPUx,
+  @{sbin}/mdadm     rPUx,
+  @{sbin}/mke2fs    rPx,
+  @{sbin}/mkfs.*    rPUx,
+  @{bin}/mkexfatfs  rix,
+  @{sbin}/mkntfs    rPx,
+  @{sbin}/mkswap    rPx,
+  @{bin}/mkudffs    rix,
   @{bin}/mtools     rPx,
   @{bin}/ntfsinfo   rPx,
-  @{bin}/ntfslabel  rPx,
-  @{bin}/ntfsresize rPx,
-  @{bin}/resize2fs  rPx,
-  @{bin}/swaplabel  rPx,
-  @{bin}/swapoff    rPx,
-  @{bin}/swapon     rPx,
+  @{sbin}/ntfslabel rPx,
+  @{sbin}/ntfsresize rPx,
+  @{sbin}/resize2fs rPx,
+  @{sbin}/swaplabel rPx,
+  @{sbin}/swapoff   rPx,
+  @{sbin}/swapon    rPx,
   @{bin}/tune.*     rPUx,
-  @{bin}/tune2fs    rPx,
-  @{bin}/xfs_io     rPUx,
+  @{sbin}/tune2fs   rPx,
+  @{sbin}/xfs_io    rPUx,
 
   @{open_path}      rPx -> child-open,
 
@@ -74,15 +81,31 @@ profile gpartedbin @{exec_path} {
 
   owner @{tmp}/gparted-*/ rw,
 
+  @{run}/blkid/blkid.tab r,
   @{run}/mount/utab r,
+  @{run}/user/@{uid}/xauth_@{rand6} r,
+
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-gparted@@{hex32}.service/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/session-@{int}.scope/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-*-@{int}.scope/cpu.max r,
+  @{sys}/fs/cgroup/user.slice/user-@{uid}.slice/user@@{uid}.service/app.slice/app-*-@{int}.scope/*/cpu.max r,
 
         @{PROC}/devices r,
         @{PROC}/partitions r,
         @{PROC}/swaps r,
         @{PROC}/version r,
+        @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
+
+  profile bus {
+    include <abstractions/base>
+    include <abstractions/app/bus>
+
+    include if exists <local/gpartedbin_bus>
+  }
 
   profile mount {
     include <abstractions/base>
@@ -92,7 +115,7 @@ profile gpartedbin @{exec_path} {
 
     mount /dev/{s,v}d[a-z]*@{int} -> /tmp/gparted-*/,
 
-    mount /dev/{s,v}d[a-z]*@{int} -> /boot/,
+    mount /dev/{s,v}d[a-z]*@{int} -> @{efi}/,
     mount /dev/{s,v}d[a-z]*@{int} -> @{MOUNTS}/,
     mount /dev/{s,v}d[a-z]*@{int} -> @{MOUNTS}/*/,
 
@@ -108,7 +131,7 @@ profile gpartedbin @{exec_path} {
 
     umount /tmp/gparted-*/,
 
-    umount /boot/,
+    umount @{efi}/,
     umount @{MOUNTS}/,
     umount @{MOUNTS}/*/,
 
@@ -127,6 +150,7 @@ profile gpartedbin @{exec_path} {
     include <abstractions/base>
     include <abstractions/app/udevadm>
     include <abstractions/disks-write>
+    include <abstractions/consoles>
 
     include if exists <local/gpartedbin_udevadm>
   }

@@ -2,17 +2,21 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
+
+@{path} = /org/gnome/Settings
 
 @{exec_path} = @{lib}/gnome-control-center-search-provider
 profile gnome-control-center-search-provider @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
+  include <abstractions/bus/session/org.freedesktop.portal.Session>
   include <abstractions/dconf-write>
+  include <abstractions/fontconfig-cache-write>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
+  include <abstractions/search-provider>
 
   #aa:dbus own bus=session name=org.gnome.Settings.SearchProvider
 

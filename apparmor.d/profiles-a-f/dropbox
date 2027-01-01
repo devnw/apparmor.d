@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,38 +15,34 @@ include <tunables/global>
 @{exec_path} = @{bin}/dropbox
 profile dropbox @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.Notifications>
-  include <abstractions/bus/org.kde.StatusNotifierWatcher>
   include <abstractions/desktop>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-settings-write>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
 
   @{exec_path} mr,
 
-  @{bin}/ r,
   @{sh_path}        rix,
   @{bin}/readlink   rix,
   @{bin}/dirname    rix,
   @{bin}/uname      rix,
-  @{bin}/ldconfig   rix,
-  @{bin}/python3.@{int}             rix,
+  @{sbin}/ldconfig  rix,
   @{lib}/llvm-[0-9]*/bin/clang      rix,
   @{bin}/{,@{multiarch}-}gcc-[0-9]* rix,
   @{bin}/{,@{multiarch}-}objdump    rix,
 
   @{open_path}                      rPx -> child-open-strict,
-  @{bin}/lsb_release                rPx -> lsb_release,
+  @{bin}/lsb_release                rPx,
 
   owner @{HOME}/ r,
   owner @{config_dirs}/ rw,
   owner @{config_dirs}/** rwk,
 
   owner @{share_dirs}/ rw,
-  owner @{share_dirs}/{,**} rw,
+  owner @{share_dirs}/** rw,
 
   # Dropbox proprietary demon files
   owner @{demon_dirs}/{,**} rw,
@@ -61,7 +57,6 @@ profile dropbox @{exec_path} {
   # Dropbox first tries the /tmp/ dir, and if it's denied it uses the /var/tmp/ dir instead
   owner @{tmp}/dropbox-antifreeze-* rw,
   owner @{tmp}/#@{int} rw,
-  owner /var/tmp/etilqs_@{hex16} rw,
 
   @{run}/systemd/users/@{uid} r,
 

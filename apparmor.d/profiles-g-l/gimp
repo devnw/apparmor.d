@@ -2,18 +2,24 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
+@{domain} = org.gimp
+@{path} = /org/gimp
+
 @{exec_path} = @{bin}/gimp{,-*}
-profile gimp @{exec_path} {
+profile gimp @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.freedesktop.FileManager1>
+  include <abstractions/audio-client>
+  include <abstractions/bus/session/org.freedesktop.FileManager1>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
+  include <abstractions/fontconfig-cache-write>
+  include <abstractions/gjs>
   include <abstractions/graphics>
+  include <abstractions/gvfs>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
   include <abstractions/thumbnails-cache-write>
@@ -21,20 +27,26 @@ profile gimp @{exec_path} {
 
   signal (send) set=(term, kill) peer=xsane-gimp,
 
+  #aa:dbus own bus=session name=org.gimp
+
   #aa:dbus talk bus=session name=org.gnome.Shell.Screenshot label=gnome-shell
-  #aa:dbus talk bus=session name=org.gtk.vfs label="gvfsd{,-*}"
 
   @{exec_path} mr,
 
-  @{bin}/env rix,
-  @{bin}/gjs-console rix,
-  @{bin}/lua rix,
-  @{lib}/gimp/@{version}/extensions/*/* rix,
-  @{lib}/gimp/*/plug-ins/** rix,
-  @{python_path} rix,
+  @{python_path}                         rix,
+  @{bin}/env                             rix,
+  @{bin}/gimp-debug-tool-3.0             rix,
+  @{bin}/gimp-script-fu-interpreter-*    rix,
+  @{bin}/lua                             rix,
+  @{lib}/gimp/@{version}/extensions/*/*  rix,
+  @{lib}/gimp/*/plug-ins/**              rix,
 
+  @{bin}/darktable  rPUx,
   @{bin}/xsane-gimp rPx,
   @{open_path}      rPx -> child-open-help,
+
+  @{lib}/gimp/@{version}/plug-ins/python-console/__pycache__/{,*} w,
+  @{lib}/@{multiarch}/gimp/@{version}/plug-ins/** ix,
 
   /usr/share/gimp/{,**} r,
   /usr/share/mypaint-data/{,**} r,
@@ -43,26 +55,27 @@ profile gimp @{exec_path} {
   /etc/fstab r,
   /etc/gimp/{,**} r,
 
+  owner @{HOME}/@{XDG_SCREENSHOTS_DIR}/{,**} rw,
+  owner @{HOME}/@{XDG_WALLPAPERS_DIR}/{,**} rw,
+
   owner @{user_documents_dirs}/{,**} rw,
   owner @{user_pictures_dirs}/{,**} rw,
   owner @{user_work_dirs}/{,**} rw,
 
   owner @{user_cache_dirs}//thumbnails/normal/gimp-thumb* rw,
   owner @{user_cache_dirs}/babl/{,**} rw,
-  owner @{user_cache_dirs}/gegl-*/{,**} r,
-  owner @{user_cache_dirs}/gegl-*/{,**} r,
+  owner @{user_cache_dirs}/gegl-@{version}/{,**} rw,
   owner @{user_cache_dirs}/gimp/{,**} rw,
   owner @{user_cache_dirs}/GIMP/{,**} rw,
 
   owner @{user_config_dirs}/gimp/{,**} rw,
   owner @{user_config_dirs}/GIMP/{,**} rw,
 
-  owner @{user_share_dirs}/gegl-*/{,**} r,
+  owner @{user_share_dirs}/gegl-@{version}/{,**} r,
   owner @{user_share_dirs}/GIMP/{,**} rw,
 
+  owner @{tmp}/gimp-*/{,**} rw,
   owner @{tmp}/gimp/{,**} rw,
-
-  owner @{PROC}/@{pid}/mountinfo r,
 
   include if exists <local/gimp>
 }

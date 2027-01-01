@@ -2,76 +2,122 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/xdg-desktop-portal-gnome
 profile xdg-desktop-portal-gnome @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/accounts-observe>
+  include <abstractions/avahi-observe>
+  include <abstractions/bus/session/org.gnome.Shell.Introspect>
+  include <abstractions/bus/session/org.openprinting.PrintBackend>
   include <abstractions/consoles>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.freedesktop.Accounts>
-  include <abstractions/bus/org.freedesktop.portal.Desktop>
-  include <abstractions/bus/org.gnome.Shell.Introspect>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
   include <abstractions/dconf-write>
   include <abstractions/deny-sensitive-home>
   include <abstractions/fontconfig-cache-write>
   include <abstractions/gnome-strict>
   include <abstractions/graphics>
+  include <abstractions/gvfs>
   include <abstractions/nameservice-strict>
   include <abstractions/user-download-strict>
 
   network unix stream,
 
-  signal (receive) set=term peer=gdm,
-  signal (receive) set=(hup term) peer=gdm-session-worker,
+  signal receive set=term peer=gdm,
+  signal receive set=(hup term) peer=gdm-session-worker,
 
   #aa:dbus own bus=session name=org.freedesktop.impl.portal.desktop.gnome
-  #aa:dbus talk bus=session name=org.freedesktop.impl.portal path=/org/freedesktop/portal/desktop label=xdg-desktop-portal
+  #aa:dbus own bus=session name=org.freedesktop.impl.portal.FileChooser path=/org/freedesktop/portal/desktop
+
+  #aa:dbus talk bus=session name=org.freedesktop.impl.portal.* path=/org/freedesktop/portal/desktop label=xdg-desktop-portal
   #aa:dbus talk bus=session name=org.gnome.Mutter label=gnome-shell
+  #aa:dbus talk bus=session name=org.gnome.Settings.GlobalShortcutsProvider label=gnome-control-center-global-shortcuts-provider
+  #aa:dbus talk bus=session name=org.gnome.Shell label=gnome-shell
   #aa:dbus talk bus=session name=org.gnome.Shell.Screenshot label=gnome-shell
+  #aa:dbus talk bus=session name=org.gtk.Private.RemoteVolumeMonitor label="gvfs-*-volume-monitor"
 
   dbus send bus=session path=/org/freedesktop/portal/desktop
-       interface=org.freedesktop.impl.portal.Background
-       member=RunningApplicationsChanged
-       peer=(name=org.freedesktop.DBus, label=xdg-desktop-portal),
+       interface=org.freedesktop.impl.portal.FileChooser,
+
+  dbus send bus=session path=/org/gnome/Shell
+       interface=org.freedesktop.DBus.Properties
+       member=GetAll
+       peer=(name=@{busname}, label=gnome-shell),
+  dbus receive bus=session path=/org/gnome/Shell
+       interface=org.freedesktop.DBus.Properties
+       member=PropertiesChanged
+       peer=(name=@{busname}, label=gnome-shell),
 
   @{exec_path} mr,
 
-  / r,
   @{bin}/ r,
   @{bin}/* r,
+  @{bin}/flatpak rCx -> flatpak,
   /opt/** r,
 
-  /usr/share/dconf/profile/gdm r,
-  /usr/share/gdm/greeter-dconf-defaults r,
+  @{open_path}     rPx -> child-open-any,
+
+  /usr/share/gdm/greeter/applications/{,**} r,
   /usr/share/thumbnailers/{,**} r,
 
-  owner @{desktop_cache_dirs}/dconf/user r,
+  @{snap}/*/@{uid}/**.@{icon_ext} r,
+  /var/lib/flatpak/app/*/@{arch}/ r,
+  /var/lib/flatpak/repo/config r,
+  /var/lib/flatpak/runtime/*/@{arch}/ r,
+
   owner @{desktop_cache_dirs}/fontconfig/[a-f0-9]*.cache-?{,.NEW,.LCK,.TMP-*} rw,
-  owner @{desktop_config_dirs}/dconf/user r,
-  owner @{DESKTOP_HOME}/greeter-dconf-defaults r,
+  owner @{desktop_share_dirs}/applications/{,**} r,
 
   owner @{HOME}/ r,
   owner @{HOME}/* r,
   owner @{HOME}/*/{,**} rw,
   owner @{MOUNTS}/ r,
 
+  owner @{tmp}/.@{rand6} rw,
   owner @{tmp}/.goutputstream-@{rand6} rw,
   owner @{tmp}/@{rand6} rw,
+  owner @{tmp}/gtkprint_ppd_@{rand6} rw,
+  owner @{tmp}/gtkprint@{rand6} r,
+  owner @{tmp}/settings@{rand6}.ini rw,
+  owner @{tmp}/settings@{rand6}.ini.@{rand6} rw,
+  owner @{tmp}/xdg-desktop-portal-gnome@{rand6} rw,
 
   @{run}/mount/utab r,
+  @{run}/cups/cups.sock rw,
+
+  @{sys}/devices/**/uevent r,
 
   owner @{PROC}/@{pid}/ r,
   owner @{PROC}/@{pid}/cmdline r,
   owner @{PROC}/@{pid}/mountinfo r,
+  owner @{PROC}/@{pid}/stat r,
   owner @{PROC}/@{pid}/task/@{tid}/ r,
   owner @{PROC}/@{pid}/task/@{tid}/comm rw,
   owner @{PROC}/@{pid}/task/@{tid}/status r,
+
+  profile flatpak {
+    include <abstractions/base>
+    include <abstractions/bus-system>
+    include <abstractions/nameservice-strict>
+
+    @{bin}/flatpak mr,
+
+    /usr/share/flatpak/{,**} r,
+
+    /var/lib/flatpak/app/{,*/} r,
+    /var/lib/flatpak/app/*/@{arch}/ r,
+    /var/lib/flatpak/repo/{,*/} r,
+    /var/lib/flatpak/repo/config r,
+    /var/lib/flatpak/runtime/{,*/} r,
+    /var/lib/flatpak/runtime/*/@{arch}/ r,
+
+    owner @{user_cache_dirs}/flatpak/system-cache/ r,
+    owner @{user_share_dirs}/flatpak/repo/{,**} r,
+
+    include if exists <local/xdg-desktop-portal-gnome_flatpak>
+  }
 
   include if exists <local/xdg-desktop-portal-gnome>
 }

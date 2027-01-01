@@ -3,11 +3,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/update-smart-drivedb
+@{exec_path} = @{sbin}/update-smart-drivedb
 profile update-smart-drivedb @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -28,7 +28,7 @@ profile update-smart-drivedb @{exec_path} {
   @{bin}/cmp        rix,
 
   @{bin}/          r,
-  @{bin}/smartctl  rPx,
+  @{sbin}/smartctl  rPx,
 
   @{bin}/gpg{,2}    rCx -> gpg,
   @{bin}/wget       rCx -> browse,
@@ -56,7 +56,7 @@ profile update-smart-drivedb @{exec_path} {
     /var/lib/smartmontools/drivedb/drivedb.h.new.raw{,.asc} r,
 
     owner /var/lib/smartmontools/drivedb/.gnupg.@{int}.tmp/ rw,
-    owner /var/lib/smartmontools/drivedb/.gnupg.@{int}.tmp/** rwkl -> /var/lib/smartmontools/drivedb/.gnupg.@{int}.tmp/**,
+    owner /var/lib/smartmontools/drivedb/.gnupg.@{int}.tmp/** rwlk -> /var/lib/smartmontools/drivedb/.gnupg.@{int}.tmp/**,
 
     include if exists <local/update-smart-drivedb_gpg>
   }
@@ -64,6 +64,7 @@ profile update-smart-drivedb @{exec_path} {
   profile browse {
     include <abstractions/base>
     include <abstractions/consoles>
+    include <abstractions/mime>
     include <abstractions/nameservice-strict>
     include <abstractions/ssl_certs>
 
@@ -78,7 +79,6 @@ profile update-smart-drivedb @{exec_path} {
 
     @{sh_path}        rix,
 
-    /etc/mime.types r,
     /etc/mailcap r,
 
     /etc/lynx/* r,

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -13,6 +13,7 @@ profile dmesg @{exec_path} flags=(attach_disconnected) {
   include <abstractions/consoles>
 
   capability dac_read_search,
+  capability sys_admin,
   capability syslog,
 
   @{exec_path} mr,
@@ -24,13 +25,19 @@ profile dmesg @{exec_path} flags=(attach_disconnected) {
 
   @{PROC}/sys/kernel/pid_max r,
 
-  /dev/kmsg r,
+  /dev/kmsg rw,
+  /dev/ptmx rw,
 
+  # file_inherit
+  deny @{sbin}/{,*/} r,
   deny @{bin}/{,*/} r,
+  deny /snap/bin/ r,
   deny /{usr/,}local/{,s}bin/ r,
+  deny /var/crash/* w,
   deny /var/lib/flatpak/exports/bin/ r,
   deny @{HOME}/.go/bin/ r,
   deny @{user_bin_dirs}/ r,
+  deny @{att}@{run}/systemd/inhibit/* w,
 
   include if exists <local/dmesg>
 }

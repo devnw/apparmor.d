@@ -2,23 +2,21 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = /etc/cron.{hourly,daily,weekly,monthly}/0anacron
 profile cron-anacron @{exec_path} {
   include <abstractions/base>
+  include <abstractions/sys/power-supply>
 
   @{exec_path} r,
 
-  @{bin}/anacron           rPx,
+  @{sbin}/anacron           rPx,
   @{sh_path}                   rix,
   @{bin}/cat                   rix,
   @{bin}/date                  rix,
-
-  @{sys}/class/power_supply/ r,
-  @{sys}/devices/**/power_supply/{,**} r,
 
   include if exists <local/cron-anacron>
 }

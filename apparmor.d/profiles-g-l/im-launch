@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -17,8 +17,10 @@ profile im-launch @{exec_path} {
   @{bin}/env                   rix,
   @{bin}/gettext{,.sh}         rix,
   @{bin}/gnome-session         rix,
+  @{lib}/gnome-session-binary  rPx,
   @{bin}/gsettings             rPx,
   @{bin}/locale                rix,
+  @{bin}/ibus-daemon           rPx,
   @{bin}/sed                   rix,
   @{bin}/sleep                 rix,
   @{bin}/startplasma-x11       rPx,
@@ -26,7 +28,6 @@ profile im-launch @{exec_path} {
   @{bin}/true                  rix,
   @{bin}/uim-toolbar-gtk3     rPUx,
   @{bin}/uim-xim              rPUx,
-  @{lib}/gnome-session-binary  rPx,
 
   @{HOME}/.xsession-errors rw,
   /usr/share/im-config/{,**} r,
@@ -37,7 +38,7 @@ profile im-launch @{exec_path} {
 
   owner @{HOME}/.xinputrc r,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/im-launch>
 }

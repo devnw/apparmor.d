@@ -2,37 +2,78 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
+
+  include <abstractions/cuda>
+
+  dbus bind bus=system name=nvidia.nvfbc.pid_@{pid},
 
   @{bin}/nvidia-modprobe Px -> child-modprobe-nvidia,
 
   /usr/share/nvidia/nvidia-application-profiles-* r,
 
-  /etc/nvidia/nvidia-application-profiles-* r,
-  /etc/vdpau_wrapper.cfg r,
+  @{etc_rw}/nvidia/nvidia-application-profiles-* r,
+  @{etc_rw}/nvidia/nvidia-application-profiles-rc.d/{,*} r,
+  @{etc_rw}/vdpau_wrapper.cfg r,
 
-  owner @{HOME}/.cache/nvidia/ w,
-  owner @{HOME}/.cache/nvidia/GLCache/ rw,
-  owner @{HOME}/.cache/nvidia/GLCache/** rwk,
+  owner @{DESKTOP_HOME}/.nv/ w,
+  owner @{DESKTOP_HOME}/.nv/ComputeCache/ w,
+  owner @{DESKTOP_HOME}/.nv/ComputeCache/** rw,
+  owner @{DESKTOP_HOME}/.nv/ComputeCache/index rwk,
+
+  owner @{desktop_cache_dirs}/nvidia/ rw,
+  owner @{desktop_cache_dirs}/nvidia/GLCache/ rw,
+  owner @{desktop_cache_dirs}/nvidia/GLCache/** rwk,
+
+  owner @{HOME}/.nv/ w,
   owner @{HOME}/.nv/ComputeCache/ w,
   owner @{HOME}/.nv/ComputeCache/** rw,
   owner @{HOME}/.nv/ComputeCache/index rwk,
   owner @{HOME}/.nv/nvidia-application-profiles-* r,
 
+        @{user_cache_dirs}/nvidia/GLCache/@{hex32}/ rw,
+  owner @{user_cache_dirs}/nvidia/ w,
+  owner @{user_cache_dirs}/nvidia/GLCache/ rw,
+  owner @{user_cache_dirs}/nvidia/GLCache/** rwk,
+
+  @{sys}/devices/@{pci}/numa_node r,
   @{sys}/devices/system/memory/block_size_bytes r,
+  @{sys}/module/nvidia_drm/parameters/modeset r,
+  @{sys}/module/nvidia_drm/version r,
   @{sys}/module/nvidia/version r,
 
-        @{PROC}/driver/nvidia/params r,
-        @{PROC}/modules r,
-        @{PROC}/sys/vm/max_map_count r,
-        @{PROC}/sys/vm/mmap_min_addr r,
-  owner @{PROC}/@{pid}/cmdline r,
-  owner @{PROC}/@{pid}/comm r,
+  @{PROC}/devices r,
+  @{PROC}/driver/nvidia/capabilities/mig/config r,
+  @{PROC}/driver/nvidia/capabilities/mig/monitor r,
+  @{PROC}/driver/nvidia/gpus/@{pci_id}/information r,
+  @{PROC}/driver/nvidia/params r,
+  @{PROC}/modules r,
+  @{PROC}/sys/vm/max_map_count r,
+  @{PROC}/sys/vm/mmap_min_addr r,
+
+        @{PROC}/@{pid}/cmdline r,
+        @{PROC}/@{pid}/comm r,
   owner @{PROC}/@{pid}/task/@{tid}/comm r,
 
-  /dev/char/195:@{int} w,  # Nvidia graphics devices
+  /dev/ r,
+
+  # Nvidia graphics devices
+  /dev/char/195:@{u8} w,
+
+  # Dynamic device files for nvidia-uvm and nvidia-uvm-tools
+  /dev/char/@{dynamic}:@{int} w,          # For dynamic assignment range 234 to 254, 384 to 511
+
+  # Nvidia proprietary modset driver
   /dev/nvidia-modeset rw,
+
+  # Nvidia graphics devices
   /dev/nvidia@{int} rw,
+
+  # Nvidia's Unified Memory driver
+  /dev/nvidia-uvm rw,
+  /dev/nvidia-uvm-tools rw,
+
+  # Nvidia's control device
   /dev/nvidiactl rw,
 
   deny owner @{HOME}/.nv/.local/share/gvfs-metadata/* r,

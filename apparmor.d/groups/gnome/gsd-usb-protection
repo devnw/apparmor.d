@@ -2,21 +2,30 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gsd-usb-protection
-profile gsd-usb-protection @{exec_path} {
+profile gsd-usb-protection @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-session>
+  include <abstractions/bus-system>
+  include <abstractions/bus/session/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/system/org.freedesktop.login1>
   include <abstractions/dconf-write>
+  include <abstractions/gschemas>
+  include <abstractions/screensaver>
+  include <abstractions/session-manager>
 
   #aa:dbus own bus=session name=org.gnome.SettingsDaemon.UsbProtection
 
-  @{exec_path} mr,
+  dbus receive bus=session
+       interface=org.freedesktop.DBus.Introspectable
+       member=Introspect
+       peer=(name=@{busname}, label="{gnome-shell,gnome-extension}"),
 
-  /usr/share/glib-2.0/schemas/gschemas.compiled r,
+  @{exec_path} mr,
 
   include if exists <local/gsd-usb-protection>
 }

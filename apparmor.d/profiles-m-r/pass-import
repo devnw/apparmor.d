@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -21,15 +21,14 @@ profile pass-import @{exec_path} {
 
   @{exec_path} mr,
 
-  @{bin}/                 r,
   @{bin}/gcc              rix, # TODO: Test deny
   @{bin}/ld               rix,
-  @{bin}/ldconfig         rix,
+  @{sbin}/ldconfig        rix,
   @{bin}/pass             rPx,
   @{python_path}          rix,
   @{lib}/gcc/**/collect2  rix,
 
-  @{lib}/python{2.[4-7],3,3.@{int}}/** w, # TODO: Test deny
+  @{lib}/@{python_name}/** w, # TODO: Test deny
 
   /usr/share/file/misc/magic.mgc r,
 

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,6 +16,8 @@ profile labwc @{exec_path} flags=(attach_disconnected) {
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
+  include <abstractions/sys/input>
+  include <abstractions/udev/input>
 
   network netlink raw,
 
@@ -33,21 +35,15 @@ profile labwc @{exec_path} flags=(attach_disconnected) {
 
   owner /dev/shm/wayland.mozilla.ipc.@{int} rw,
 
-  @{sys}/class/drm/ r,
-  @{sys}/class/input/ r,
-  @{sys}/devices/@{pci}/boot_vga r,
   @{sys}/devices/**/uevent r,
 
-  @{run}/udev/data/+acpi:* r,             # for ?
+  @{run}/udev/data/+acpi:* r,             # Exposes ACPI objects (power buttons, batteries, thermal)
   @{run}/udev/data/+drm:card@{int}-* r,   # for screen outputs
-  @{run}/udev/data/+hid:* r,              # for HID-Compliant Keyboard
-  @{run}/udev/data/+hid:* r,              # for HID-Compliant Keyboard
+  @{run}/udev/data/+hid:* r,              # For Human Interface Device (mice, controllers, drawing tablets, scanners)
   @{run}/udev/data/+pci:* r,              # Identifies all PCI devices (CPU, GPU, Network, Disks, USB, etc.)
-  @{run}/udev/data/+platform:* r,         # for ?
+  @{run}/udev/data/+platform:* r,         # Identifies onboard devices (laptop/board model, power controllers, thermal sensors)
   @{run}/udev/data/+serio:* r,            # for touchpad?
   @{run}/udev/data/+sound:card@{int} r,   # for sound card
-  @{run}/udev/data/c13:@{int}  r,         # for /dev/input/*
-  @{run}/udev/data/c226:@{int} r,         # for /dev/dri/card*
 
   @{run}/systemd/sessions/* r,
   @{run}/systemd/seats/seat@{int} r,

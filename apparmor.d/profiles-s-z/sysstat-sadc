@@ -2,7 +2,7 @@
 # Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,6 +10,8 @@ include <tunables/global>
 profile sysstat-sadc @{exec_path} {
   include <abstractions/base>
   include <abstractions/disks-read>
+  include <abstractions/sys/hwmon>
+  include <abstractions/sys/power-supply>
 
   capability sys_admin,
 
@@ -18,21 +20,19 @@ profile sysstat-sadc @{exec_path} {
   /etc/sensors.d/{,**} r,
   /etc/sensors3.conf r,
 
-  /var/log/sysstat/{,**} rwk,
+  @{log}/sysstat/{,**} rwk,
 
   @{sys}/bus/i2c/devices/ r,
+  @{sys}/bus/usb/devices/ r,
   @{sys}/class/fc_host/ r,
-  @{sys}/class/hwmon/ r,
   @{sys}/class/i2c-adapter/ r,
-  @{sys}/devices/@{pci}/i2c-@{int}/name r,
-  @{sys}/devices/@{pci}/net/*/duplex r,
-  @{sys}/devices/**/net/*/duplex r,
-  @{sys}/devices/**/net/*/speed r,
-  @{sys}/devices/virtual/net/*/duplex r,
-  @{sys}/devices/virtual/net/*/speed r,
+  @{sys}/devices/**/duplex r,
+  @{sys}/devices/**/name r,
+  @{sys}/devices/**/speed r,
 
   @{PROC}/@{pid}/net/* r,
   @{PROC}/diskstats r,
+  @{PROC}/interrupts r,
   @{PROC}/loadavg r,
   @{PROC}/pressure/cpu r,
   @{PROC}/pressure/io r,

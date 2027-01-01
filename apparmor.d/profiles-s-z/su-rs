@@ -1,0 +1,33 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{exec_path} = @{bin}/su-rs @{lib}/cargo/bin/su
+#aa:only ubuntu
+@{exec_path} += @{bin}/su
+
+profile su-rs @{exec_path} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/app-launcher-root>
+  include <abstractions/app/sudo-rs>
+
+  if ${RBAC} {
+    #aa:only abi>=5
+    include <mappings/sudo>
+  }
+
+  @{exec_path} mr,
+
+  if not ${RBAC} {
+    @{shells_path}     Ux,
+  }
+  @{sbin}/nologin      Px,
+
+  include if exists <local/su-rs>
+}
+
+# vim:syntax=apparmor

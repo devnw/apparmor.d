@@ -2,7 +2,7 @@
 # Copyright (C) 2024 odomingao
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -22,7 +22,7 @@ profile pypr @{exec_path} flags=(attach_disconnected) {
 
   owner @{run}/user/@{uid}/hypr/*/.pyprland.sock rw,
 
-  owner /dev/tty@{int} rw, # file_inherit
+  owner /dev/tty@{u8} rw, # file_inherit
 
   include if exists <local/pypr>
 }

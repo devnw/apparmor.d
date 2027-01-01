@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,9 +12,14 @@ profile systemd-sysusers @{exec_path} flags=(attach_disconnected) {
   include <abstractions/consoles>
   include <abstractions/common/systemd>
 
+  capability audit_write,
   capability chown,
   capability fsetid,
   capability net_admin,
+
+  network netlink raw,
+
+  ptrace read peer=@{p_systemd},
 
   signal send set=cont peer=child-pager,
 
@@ -25,7 +30,7 @@ profile systemd-sysusers @{exec_path} flags=(attach_disconnected) {
   # Config file locations
   /etc/sysusers.d/{,*.conf} r,
   @{run}/sysusers.d/{,*.conf} r,
-  /usr/lib/sysusers.d/{,*.conf} r,
+  @{lib}/sysusers.d/{,*.conf} r,
 
   # Where the users can be created,
   /home/{,*} rw,
@@ -46,8 +51,7 @@ profile systemd-sysusers @{exec_path} flags=(attach_disconnected) {
 
   owner @{PROC}/@{pid}/cgroup r,
 
-        /dev/tty@{int} rw,
-  owner /dev/pts/@{int} rw,
+  owner /dev/pts/@{u16} rw,
 
   # Inherit Silencer
   deny network inet6 stream,

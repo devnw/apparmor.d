@@ -2,22 +2,17 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/update-notifier
 profile update-notifier @{exec_path} {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/audio-client>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus-system>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
-  include <abstractions/bus/org.kde.StatusNotifierWatcher>
-  include <abstractions/common/apt>
   include <abstractions/dconf-write>
+  include <abstractions/fontconfig-cache-write>
   include <abstractions/gnome-strict>
   include <abstractions/nameservice-strict>
   include <abstractions/python>
@@ -25,17 +20,22 @@ profile update-notifier @{exec_path} {
   unix (bind) type=stream addr=@@{udbus}/bus/systemd/bus-api-user,
 
   #aa:dbus talk bus=system name=org.debian.apt label=apt
-  #aa:dbus talk bus=session name=org.ayatana.NotificationItem label=gnome-shell
+  #aa:dbus talk bus=session name=org.ayatana.NotificationItem interface+=org.kde.StatusNotifierItem label=gnome-shell
+
+  dbus receive bus=system path=/com/ubuntu/UnattendedUpgrade/Pending
+       interface=com.ubuntu.UnattendedUpgrade.Pending
+       member={Started,Finished}
+       peer=(name=@{busname}, label=unattended-upgrade),
 
   @{exec_path} mr,
 
   @{sh_path}                                     rix,
   @{bin}/ionice                                  rix,
-  @{bin}/ischroot                                rix,
   @{bin}/nice                                    rix,
 
   @{bin}/dpkg                                    rPx -> child-dpkg,
-  @{bin}/lsb_release                             rPx -> lsb_release,
+  @{bin}/ischroot                                rPx,
+  @{bin}/lsb_release                             rPx,
   @{bin}/pkexec                                  rCx -> pkexec,
   @{bin}/snap                                   rPUx,
   @{bin}/software-properties-gtk                 rPx,
@@ -48,24 +48,20 @@ profile update-notifier @{exec_path} {
   @{lib}/update-notifier/package-system-locked   rPx,
   /usr/share/apport/apport-checkreports          rPx,
   /usr/share/apport/apport-gtk                   rPx,
+  @{open_path}                                    Cx -> open,
 
   @{lib}/@{python_name}/dist-packages/{apt,gi}/**/__pycache__/{,**} rw,
 
-  /usr/share/dpkg/cputable r,
-  /usr/share/dpkg/tupletable r,
   /usr/share/update-notifier/{,**} r,
 
-  /var/lib/snapd/desktop/applications/{,**} r,
   /var/lib/update-notifier/user.d/ r,
 
   owner @{user_config_dirs}/update-notifier/ w,
-  owner @{user_share_dirs}/applications/ r,
 
   owner @{run}/user/@{uid}/update-notifier.pid rwk,
 
-  owner @{tmp}/#@{int} rw,
-
         @{PROC}/@{pids}/mountinfo r,
+  owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/fd/ r,
 
   profile pkexec {
@@ -76,16 +72,12 @@ profile update-notifier @{exec_path} {
 
     @{lib}/update-notifier/package-system-locked Px,
 
-    @{PROC}/@{pid}/fdinfo/@{int} r,
-    @{PROC}/@{pid}/stat r,
-
     include if exists <local/update-notifier_pkexec>
   }
 
   profile systemctl {
     include <abstractions/base>
     include <abstractions/app/systemctl>
-    include <abstractions/bus-system>
 
     dbus send bus=system path=/org/freedesktop/systemd1
          interface=org.freedesktop.systemd1.Manager
@@ -93,6 +85,16 @@ profile update-notifier @{exec_path} {
          peer=(name=org.freedesktop.systemd1, label="@{p_systemd}"),
 
     include if exists <local/update-notifier_systemctl>
+  }
+
+  profile open {
+    include <abstractions/base>
+    include <abstractions/app/open>
+
+    @{bin}/update-manager Px,
+    @{bin}/software-properties-gtk Px,
+
+    include if exists <local/update-notifier_open>
   }
 
   include if exists <local/update-notifier>

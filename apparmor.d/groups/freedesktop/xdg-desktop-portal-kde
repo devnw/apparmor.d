@@ -2,18 +2,25 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path}  = @{lib}/xdg-desktop-portal-kde
 @{exec_path} += @{lib}/@{multiarch}/{,libexec/}xdg-desktop-portal-kde
-profile xdg-desktop-portal-kde @{exec_path} {
+profile xdg-desktop-portal-kde @{exec_path} flags=(attach_disconnected,mediate_deleted) {
   include <abstractions/base>
-  include <abstractions/graphics>
+  include <abstractions/common/kde>
+  include <abstractions/devices-usb-read>
   include <abstractions/kde-globals-write>
-  include <abstractions/kde-strict>
   include <abstractions/nameservice-strict>
+  include <abstractions/sys/dmi>
+  include <abstractions/qt-settings-write>
+  include <abstractions/sys/input>
+  include <abstractions/thumbnails-cache-write>
+  include <abstractions/user-dirs>
+
+  capability sys_ptrace,
 
   network inet dgram,
   network inet6 dgram,
@@ -23,20 +30,69 @@ profile xdg-desktop-portal-kde @{exec_path} {
 
   signal send set=term peer=kioworker,
 
+  ptrace read,
+
+  #aa:dbus own bus=session name=org.freedesktop.impl.portal.desktop.kde
+
+  #aa:dbus talk bus=session name=org.freedesktop.impl.portal{,.*} path=/org/freedesktop/portal/desktop label=xdg-desktop-portal
+  #aa:dbus talk bus=session name=org.freedesktop.ScreenSaver label=kwin_wayland
+  #aa:dbus talk bus=session name=org.kde.KWin label=kwin_wayland
+
   @{exec_path} mr,
 
+  @{bin}/net      ix,
+  @{bin}/testparm ix,
   #aa:exec kioworker
 
-  owner @{desktop_config_dirs}/user-dirs.dirs r,
+  /usr/share/pipewire/client.conf r,
+  /usr/share/pipewire/client.conf.d/{,**} r,
+  /usr/share/plasma/look-and-feel/** r,
+  /usr/share/thumbnailers/{,**} r,
+
+  @{etc_ro}/krb5.conf r,
+  /etc/exports r,
+  /etc/fstab r,
+  /etc/krb5.conf.d/{,**} r,
+  /etc/pipewire/client.conf r,
+  /etc/pipewire/client.conf.d/{,*} r,
+  /etc/samba/* r,
+  /etc/xdg/dolphinrc r,
+
+  / r,
+
+  @{lib}/ r,
+
+  owner /var/cache/samba/ w,
+
+  owner @{HOME}/ r,
+  owner @{HOME}/**/ r,
+
+  owner @{user_pictures_dirs}/Screenshot_@{int8}_@{int6}.png w,
 
   owner @{user_config_dirs}/autostart/org.kde.*.desktop r,
-  owner @{user_config_dirs}/breezerc r,
-  owner @{user_config_dirs}/xdg-desktop-portal-kderc{,.*} rwlk,
+  owner @{user_config_dirs}/kbookmarkrc r,
+  owner @{user_config_dirs}/kioslaverc r,
+  owner @{user_config_dirs}/knfsshare r,
+  owner @{user_config_dirs}/kservicemenurc r,
+  owner @{user_config_dirs}/Kvantum/{,**} r,
 
-  owner @{run}/user/@{uid}/xdg-desktop-portal-kde@{rand6}.*.socket rw,
+  owner @{user_share_dirs}/user-places.xbel r,
+
+  owner @{att}/.flatpak-info r,
+
+  owner @{run}/user/@{uid}/#@{int} rw,
+  owner @{run}/user/@{uid}/xdg-desktop-portal-kde@{rand6}.@{int}.socket rwl,
+  owner @{run}/user/@{uid}/xdg-desktop-portal-kde@{rand6}.@{int}.kioworker.socket rwl,
+
+  @{run}/udev/data/b259:@{int} r,         # Block Extended Major
+
+  @{sys}/devices/**/uevent r,
 
   owner @{PROC}/@{pid}/mountinfo r,
+  owner @{PROC}/@{pid}/task/@{tid}/comm w,
 
+  /dev/disk/by-label/ r,
+  /dev/shm/ r,
   /dev/tty r,
 
   include if exists <local/xdg-desktop-portal-kde>

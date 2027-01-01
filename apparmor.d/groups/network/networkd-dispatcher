@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,11 +16,10 @@ profile networkd-dispatcher @{exec_path} {
   dbus receive bus=system path=/org/freedesktop/network1{,/link/*}
        interface=org.freedesktop.DBus.Properties
        member=PropertiesChanged
-       peer=(name=:*, label=systemd-networkd),
+       peer=(name=@{busname}, label="@{p_systemd_networkd}"),
 
   @{exec_path} mr,
 
-  @{bin}/ r,
   @{bin}/chronyc    rPUx,
   @{bin}/ls          rix,
   @{bin}/networkctl  rPx,
@@ -32,8 +31,6 @@ profile networkd-dispatcher @{exec_path} {
   /etc/networkd-dispatcher/{,**} r,
 
   /var/spool/postfix/pid/master.pid r,
-
-  @{run}/systemd/notify rw,
 
   owner @{PROC}/@{pid}/fd/ r,
   owner @{PROC}/@{pid}/mounts r,

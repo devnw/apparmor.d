@@ -3,7 +3,7 @@
 # Copyright (C) 2024 Besanon  <m231009ts@mailfence.com>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -29,17 +29,14 @@ profile startlxqt @{exec_path} {
   @{bin}/dbus-update-activation-environment  rCx -> dbus,
 
   /usr/share/color-schemes/{,**} r,
-  /usr/share/desktop-directories/{,**} r,
   /usr/share/kservices5/{,**} r,
-  /usr/share/mime/{,**} r,
 
-  /etc/machine-id r,
   /etc/xdg/menus/{,**} r,
 
   @{HOME}/ r,
 
   owner @{user_cache_dirs}/#@{int} rw,
-        @{user_cache_dirs}/ksycoca5_* rwkl -> @{user_cache_dirs}/#@{int},
+        @{user_cache_dirs}/ksycoca5_* rwlk -> @{user_cache_dirs}/#@{int},
 
   owner @{user_config_dirs}/#@{int} rw,
   owner @{user_config_dirs}/lxqt/ rw,
@@ -53,13 +50,6 @@ profile startlxqt @{exec_path} {
   owner /tmp/startlxqt.@{rand6} rwl -> /tmp/#@{int},
 
   owner @{run}/user/@{uid}/ r,
-
-  owner @{PROC}/@{pid}/maps r,
-
-  /dev/tty rw,
-  /dev/tty@{int} rw,
-
-  include if exists <local/startlxqt>
 
   profile systemctl flags=(attach_disconnected) {
     include <abstractions/base>
@@ -77,6 +67,8 @@ profile startlxqt @{exec_path} {
 
     include if exists <local/startlxqt_dbus>
   }
+
+  include if exists <local/startlxqt>
 }
 
 # vim:syntax=apparmor

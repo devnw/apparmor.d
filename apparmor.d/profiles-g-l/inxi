@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,6 +12,8 @@ profile inxi @{exec_path} {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
   include <abstractions/perl>
+
+  capability dac_read_search,
 
   network inet dgram,
   network inet6 dgram,
@@ -32,7 +34,8 @@ profile inxi @{exec_path} {
   @{lib}/llvm-[0-9]*/bin/clang      rix,
   @{bin}/{,@{multiarch}-}gcc-[0-9]* rix,
 
-  @{bin}/ip              rCx -> ip,
+  @{bin}/ip              rCx -> ip, #aa:lint ignore=sbin
+  @{sbin}/ip             rCx -> ip,
   @{bin}/kmod            rCx -> kmod,
   @{bin}/systemctl       rCx -> systemctl,
   @{bin}/udevadm         rCx -> udevadm,
@@ -43,11 +46,11 @@ profile inxi @{exec_path} {
   #  shared object file): ignored.
   @{bin}/dpkg-query rpx,
 
-  @{bin}/blockdev   rPx,
+  @{sbin}/blockdev  rPx,
   @{bin}/compton    rPx,
   @{bin}/df         rPx,
   @{bin}/dig        rPx,
-  @{bin}/dmidecode  rPx,
+  @{sbin}/dmidecode rPx,
   @{bin}/glxinfo    rPx,
   @{bin}/hddtemp    rPx,
   @{bin}/lsblk      rPx,
@@ -56,7 +59,7 @@ profile inxi @{exec_path} {
   @{bin}/openbox    rPx,
   @{bin}/ps         rPx,
   @{bin}/sensors    rPx,
-  @{bin}/smartctl   rPx,
+  @{sbin}/smartctl  rPx,
   @{bin}/sudo       rPx,
   @{bin}/uptime     rPx,
   @{bin}/who        rPx,
@@ -72,8 +75,8 @@ profile inxi @{exec_path} {
   /etc/apt/sources.list r,
   /etc/apt/sources.list.d/{,*.list} r,
 
-  /var/log/ r,
-  /var/log/Xorg.@{int}.log r,
+  @{log}/ r,
+  @{log}/Xorg.@{int}.log r,
 
   /home/ r,
   @{user_share_dirs}/xorg/ r,
@@ -115,7 +118,8 @@ profile inxi @{exec_path} {
 
     network netlink raw,
 
-    @{bin}/ip mr,
+    @{bin}/ip mr, #aa:lint ignore=sbin
+    @{sbin}/ip mr,
 
     @{sys}/devices/@{pci}/net/*/{duplex,address,speed,operstate} r,
 

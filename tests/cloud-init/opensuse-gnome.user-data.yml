@@ -1,21 +1,28 @@
 #cloud-config
 
-packages:
-  - apparmor-profiles
-  - bash-completion
-  - distribution-release
-  - git
-  - go
-  - golang-packaging
-  - htop
-  - make
-  - rpmbuild
-  - rsync
-  - vim
+packages: *gnome-packages
+
+runcmd:
+  # Replace SELinux by AppArmor in kernel parameters
+  - sed -i 's/security=selinux selinux=1/apparmor=1 apparmor.debug=1/g' /etc/default/grub
+
+  # Regenerate grub.cfg
+  - grub2-mkconfig -o /boot/grub2/grub.cfg
+
+    # Ensure auditd is enabled
+  - systemctl enable systemd-journald-audit.socket
+
+  # Enable de display manager
+  - systemctl set-default graphical.target
+
+  # Install the desktop fresh with --recommends
+  - zypper -n install --recommends -t pattern gnome
 
 write_files:
-  # Setup shared directory
-  - path: /etc/fstab
+  - *shared-directory          # Setup shared directory
+  - *disable-printk-ratelimit  # Disable printk rate limiting
+
+  - path: /etc/sysconfig/displaymanager
     append: true
     content: |
-      0a31bc478ef8e2461a4b1cc10a24cc4 /home/user/Projects/apparmor.d  virtiofs defaults  0  1
+      DISPLAYMANAGER="gdm"

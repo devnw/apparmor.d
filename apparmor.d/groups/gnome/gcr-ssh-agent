@@ -2,12 +2,12 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gcr-ssh-agent
-profile gcr-ssh-agent @{exec_path} {
+profile gcr-ssh-agent @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
 
   @{exec_path} mr,
@@ -15,8 +15,10 @@ profile gcr-ssh-agent @{exec_path} {
   @{bin}/ssh-agent  rPx,
   @{bin}/ssh-add    rix,
 
-  owner @{HOME}/@{XDG_SSH_DIR}/{,*} r,
+  owner @{user_ssh_dirs}/{,*} r,
 
+  owner @{run}/user/@{uid}/gcr/.ssh rw,
+  owner @{run}/user/@{uid}/gcr/ssh rw,
   owner @{run}/user/@{uid}/ssh-askpass.@{rand6}/{,*} rw,
 
   include if exists <local/gcr-ssh-agent>

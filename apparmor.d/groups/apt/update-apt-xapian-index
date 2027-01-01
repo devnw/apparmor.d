@@ -3,23 +3,25 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/update-apt-xapian-index
 profile update-apt-xapian-index @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
+  include <abstractions/consoles>
   include <abstractions/python>
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
-  @{bin}/dpkg rPx -> child-dpkg,
+  @{bin}/dpkg  Px -> child-dpkg,
 
   /usr/share/apt-xapian-index/{,**} r,
+
+  /var/lib/dbus/machine-id r,
+  /etc/machine-id r,
 
   /var/cache/apt-xapian-index/ rw,
   /var/cache/apt-xapian-index/** rwk,
@@ -30,15 +32,9 @@ profile update-apt-xapian-index @{exec_path} {
   /var/cache/apt/ r,
   /var/cache/apt/** rwk,
 
-  owner @{PROC}/@{pid}/fd/ r,
-
   /var/lib/debtags/package-tags r,
 
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
-
-  # file_inherit
-  owner /dev/tty@{int} rw,
+  owner @{PROC}/@{pid}/fd/ r,
 
   include if exists <local/update-apt-xapian-index>
 }

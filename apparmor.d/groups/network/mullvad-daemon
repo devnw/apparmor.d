@@ -2,7 +2,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -10,55 +10,69 @@ include <tunables/global>
 @{exec_path} += /opt/Mullvad*/resources/mullvad-daemon
 profile mullvad-daemon @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus-system>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/https>
+  include <abstractions/network/out/icmp>
 
   capability dac_override,
-
-  capability net_admin,
   capability fowner,
   capability fsetid,
+  capability net_admin,
   capability net_raw,
   capability sys_admin,
 
-  network inet stream,
-  network inet6 stream,
-  network inet dgram,
-  network inet6 dgram,
-  network inet raw,
-  network inet6 raw,
-  network netlink raw,
   network netlink dgram,
 
-  mount fstype=cgroup -> /sys/fs/cgroup/net_cls/,
+  mount fstype=cgroup -> @{sys}/fs/cgroup/net_cls/,
+
+  #aa:dbus talk bus=system name=org.freedesktop.NetworkManager label=NetworkManager
+  #aa:dbus talk bus=system name=org.freedesktop.resolve1 label=systemd-resolved
+
+  dbus send bus=system path=/org/freedesktop/systemd1
+       interface=org.freedesktop.DBus.Properties
+       member=Get
+       peer=(name=org.freedesktop.systemd1, label="@{p_systemd}"),
 
   @{exec_path} mr,
 
-  @{bin}/ip  rix,
+  @{bin}/ip   rix, #aa:lint ignore=sbin
+  @{sbin}/ip  rix,
 
   "/opt/Mullvad VPN/resources/openvpn" rix,
   "/opt/Mullvad VPN/resources/*.so*" mr,
   "/opt/Mullvad VPN/resources/*" r,
 
-  /etc/mullvad-vpn/{,*} r,
+  /etc/mullvad-vpn/ rw,
+  /etc/mullvad-vpn/* r,
   /etc/mullvad-vpn/@{uuid} rw,
   /etc/mullvad-vpn/*.json rw,
   @{etc_rw}/resolv.conf rw,
   @{etc_rw}/resolv.conf.mullvadbackup rw,
 
   owner /var/cache/mullvad-vpn/{,*} rw,
-  owner /var/log/mullvad-vpn/{,*} rw,
-  owner /var/log/private/mullvad-vpn/*.log rw,
+  owner @{log}/mullvad-vpn/{,*} rw,
+  owner @{log}/private/mullvad-vpn/*.log rw,
+
+  owner @{tmp}/@{uuid} rw,
+  owner @{tmp}/talpid-openvpn-@{uuid} rw,
 
         @{run}/NetworkManager/resolv.conf r,
   owner @{run}/mullvad-vpn rw,
 
   @{sys}/fs/cgroup/net_cls/ w,
+  @{sys}/fs/cgroup/net_cls/cgroup.procs rw,
   @{sys}/fs/cgroup/net_cls/mullvad-exclusions/ w,
+  @{sys}/fs/cgroup/net_cls/mullvad-exclusions/cgroup.procs rw,
   @{sys}/fs/cgroup/net_cls/mullvad-exclusions/net_cls.classid rw,
+  @{sys}/fs/cgroup/system.slice/cpu.max r,
+  @{sys}/fs/cgroup/system.slice/mullvad-daemon.service/cpu.max r,
+  @{sys}/fs/cgroup/system.slice/mullvad-early-boot-blocking.service/cpu.max r,
 
-  owner @{tmp}/@{uuid} rw,
-  owner @{tmp}/talpid-openvpn-@{uuid} rw,
-
+        @{PROC}/@{pid}/cgroup r,
+        @{PROC}/@{pid}/mountinfo r,
         @{PROC}/sys/net/ipv{4,6}/conf/all/arp_ignore rw,
         @{PROC}/sys/net/ipv{4,6}/conf/all/src_valid_mark rw,
   owner @{PROC}/@{pid}/mounts r,

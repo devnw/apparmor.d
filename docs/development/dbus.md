@@ -20,13 +20,15 @@ Default **system**, **session**, and **accessibility** bus access are provided w
 - `abstractions/bus-session`
 - `abstractions/bus-accessibility`
 
+Do not use the dbus abstractions from apparmor in this project, they won't work as expected as the dbus daemon is confined. Furthermore, in `apparmor.d` there is no such thing as a strict dbus abstraction (`abstractions/dbus-strict`) as they are strict by default: bus access needs to be explicitly allowed using an interface abstraction or a directive.
+
 ### Interfaces
 
 Access to common dbus interfaces is done using the abstractions under **[`abstractions/bus/`](https://github.com/roddhjav/apparmor.d/tree/main/apparmor.d/abstractions/bus)**. They are kept minimal on purpose. The goal is not to give full talk access an interface but to provide a *read-only* like view of it. It may be required to have a look at the dbus interface documentation to check what method can be safely allowed.
 
 For more access, simply use the [`aa:dbus talk`](#dbus-directive) directive.
 
-There is a trade of between security and maintenance to make:
+There is a trade-off between security and maintenance to make:
 
 - `aa:dbus talk` will generate less issue as it gives full talk access
 - `abstractions/bus/*` will provide more restriction, and possibly more issue. In the future, these rules will be automatically generated from the interface documentation.
@@ -43,10 +45,11 @@ We use a special [directive](directives.md) to generate more advanced dbus acces
 
 **`<access>`**
 
-:    Access type. Can be `own` or `talk`:
+:    Access type. Can be `own`, `talk`, or `see`:
 
-     - `own` means the profile owns the dbus interface. It is allowed to send and receive from anyone on this interface.
-     - `talk` means the profile can talk on a given interface to the profile that owns it (a label must be given under the `label` option).
+     - `own` means the profile owns the dbus interface. It is allowed to send and receive from anyone on this interface. It should only be used for profile owning the dbus interface.
+     - `talk` means the profile can talk on a given interface to the profile that owns it (a label must be given under the `label` option). It should only be used when full access to an interface is required.
+     - `see` means the profile can see a given interface, but cannot talk to it. It is mostly used for desktop integration, as it allows the profile to be seen by the desktop environment without giving it more access.
 
 **`<bus>`**
 

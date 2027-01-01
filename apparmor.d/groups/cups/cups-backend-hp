@@ -2,17 +2,28 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/cups/backend/hp{,fax}
 profile cups-backend-hp @{exec_path} {
   include <abstractions/base>
+  include <abstractions/devices-usb>
+  include <abstractions/nameservice-strict>
+  include <abstractions/python>
+  include <abstractions/cups-backend>
+
+  network netlink raw,
 
   @{exec_path} mr,
 
-  /etc/papersize r,
+  /usr/share/hplip/{,**} r,
+
+  /etc/hp/** r,
+
+  owner /var/spool/cups/tmp/.hplip/ w,
+  owner /var/spool/cups/tmp/.hplip/hplip.conf rw,
 
   include if exists <local/cups-backend-hp>
 }

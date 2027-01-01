@@ -4,13 +4,27 @@
 
 # Most programs do not need access to audio devices, audio-client only includes
 # configuration files to be used by client applications.
+#
+# !!! warning "TODO"
+#
+#     Will have to be split into `pipewire-client` and `pulse-client` abstractions
+#
 
-  abi <abi/4.0>,
+  abi <abi/5.0>,
+
+  include <abstractions/dev/read/sound>
+  include <abstractions/sys/sound>
+  include <abstractions/udev/sound>
+
+  if "gnome" in @{DE} {
+    include <abstractions/bus/session/org.gtk.Private.RemoteVolumeMonitor>
+  }
 
   /usr/share/alsa/{,**} r,
   /usr/share/openal/hrtf/{,**} r,
   /usr/share/pipewire/client-rt.conf r,
   /usr/share/pipewire/client.conf r,
+  /usr/share/pipewire/client.conf.d/{,**} r,
   /usr/share/pipewire/jack.conf r,
   /usr/share/sounds/{,**} r,
 
@@ -21,6 +35,7 @@
   /etc/openal/alsoft.conf r,
   /etc/pipewire/client{,-rt}.conf r,
   /etc/pipewire/client{,-rt}.conf.d/{,**} r,
+  /etc/pipewire/jack.conf.d/{,**} r,
   /etc/pulse/client.conf r,
   /etc/pulse/client.conf.d/{,**} r,
   /etc/wildmidi/wildmidi.cfg r,
@@ -30,6 +45,7 @@
   owner @{desktop_config_dirs}/pulse/client.conf r,
   owner @{desktop_config_dirs}/pulse/client.conf.d/{,*.conf} r,
   owner @{desktop_config_dirs}/pulse/cookie rwk,
+  owner @{desktop_config_dirs}/seat@{int}/config/pulse/cookie rk,
 
   owner @{HOME}/.alsoftrc r,
   owner @{HOME}/.asoundrc r,
@@ -38,6 +54,7 @@
   owner @{HOME}/.pulse-cookie rwk,
 
   owner @{user_cache_dirs}/event-sound-cache.tdb.@{hex32}.@{multiarch} rwk,  # libcanberra
+  owner @{user_cache_dirs}/event-sound-cache.tdb.*.@{multiarch} rwk, # TODO: hostname
 
   owner @{user_config_dirs}/pulse/ rw,
   owner @{user_config_dirs}/pulse/client.conf r,
@@ -49,19 +66,16 @@
 
   owner @{user_share_dirs}/openal/hrtf/{,**} r,
   owner @{user_share_dirs}/sounds/ r,
-  owner @{user_share_dirs}/sounds/__custom/index.theme r,
+  owner @{user_share_dirs}/sounds/*/index.theme r,
+  owner @{user_share_dirs}/sounds/**/*.{oga,ogg,wav} r, # Spec. reference: https://0pointer.de/public/sound-theme-spec.html
 
   owner @{run}/user/@{uid}/pipewire-@{int} rw,
 
   owner @{run}/user/@{uid}/pulse/ rw,
   owner @{run}/user/@{uid}/pulse/native rw,
 
-  @{sys}/class/sound/ r,
-
         /dev/shm/ r,
   owner /dev/shm/pulse-shm-@{int} rw,
-
-  /dev/snd/controlC@{int} r,
 
   include if exists <abstractions/audio-client.d>
 

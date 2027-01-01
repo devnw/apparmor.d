@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,7 +14,7 @@ profile birdtray @{exec_path} {
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
-  include <abstractions/qt5-settings-write>
+  include <abstractions/qt-settings-write>
   include <abstractions/ssl_certs>
 
   network inet dgram,
@@ -28,9 +28,6 @@ profile birdtray @{exec_path} {
 
   /usr/share/ulduzsoft/birdtray/{,**} r,
 
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
-
   # Thunderbird mail dirs
   owner @{HOME}/ r,
   owner @{HOME}/.thunderbird/ r,
@@ -40,7 +37,7 @@ profile birdtray @{exec_path} {
   owner @{HOME}/.thunderbird/*.*/{Imap,}Mail/**/*.msf r,
 
   owner @{user_config_dirs}/ulduzsoft/ rw,
-  owner @{user_config_dirs}/ulduzsoft/* rwkl -> /home/morfik/.config/ulduzsoft/*,
+  owner @{user_config_dirs}/ulduzsoft/* rwlk -> @{user_config_dirs}/ulduzsoft/*,
 
   owner @{user_config_dirs}/birdtray-config.json rwl -> @{user_config_dirs}/#@{int},
   owner @{user_config_dirs}/birdtray-config.json.* rwl -> @{user_config_dirs}/#@{int},
@@ -53,7 +50,7 @@ profile birdtray @{exec_path} {
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/birdtray>
 }

@@ -3,14 +3,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/synaptic @{bin}/synaptic-pkexec
 profile synaptic @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/desktop>
   include <abstractions/nameservice-strict>
@@ -45,9 +45,9 @@ profile synaptic @{exec_path} {
   @{bin}/deborphan          rPx,
   @{bin}/debtags            rPx,
   @{bin}/dpkg               rPx,
-  @{bin}/dpkg-preconfigure  rPx,
+  @{sbin}/dpkg-preconfigure rPx,
   @{bin}/localepurge        rPx,
-  @{bin}/lsb_release        rPx -> lsb_release,
+  @{bin}/lsb_release        rPx,
   @{bin}/pkexec             rCx -> pkexec,
   @{bin}/ps                 rPx,
   @{bin}/software-properties-gtk rPx,
@@ -65,15 +65,12 @@ profile synaptic @{exec_path} {
 
   # For editing the sources.list file
   /etc/apt/sources.list rwk,
-  /etc/apt/sources.list.d/ r,
   /etc/apt/sources.list.d/*.list rw,
 
   /etc/fstab r,
-  /etc/machine-id r,
-  /var/lib/dbus/machine-id r,
 
-  /var/log/apt/eipp.log.xz w,
-  /var/log/apt/{term,history}.log w,
+  @{log}/apt/eipp.log.xz w,
+  @{log}/apt/{term,history}.log w,
 
   /var/cache/apt/ r,
   /var/cache/apt/** rwk,
@@ -88,7 +85,7 @@ profile synaptic @{exec_path} {
   /var/lib/apt/extended_states{,.*} rw,
 
   # For package building
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   owner @{HOME}/.synaptic/ rw,
   owner @{HOME}/.synaptic/** rwk,
@@ -103,7 +100,7 @@ profile synaptic @{exec_path} {
   owner @{PROC}/@{pid}/mountinfo r,
 
         /dev/ptmx rw,
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   deny @{bin}/dbus-launch x,
   deny @{bin}/dbus-send x,

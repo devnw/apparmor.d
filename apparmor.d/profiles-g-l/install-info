@@ -2,14 +2,15 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/install-info
-profile install-info @{exec_path} {
+profile install-info @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
+  include <abstractions/nameservice-strict>
 
   capability dac_read_search,
 
@@ -21,8 +22,6 @@ profile install-info @{exec_path} {
   /usr/share/info/{,**} r,
   /usr/share/info/dir rw,
   /usr/share/info/dir-@{rand6} rw,
-
-  /dev/tty rw,
 
   # Inherit silencer
   deny network inet6 stream,

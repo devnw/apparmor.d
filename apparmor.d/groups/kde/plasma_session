@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -36,7 +36,6 @@ profile plasma_session @{exec_path} {
 
   /etc/xdg/autostart/ r,
   /etc/xdg/autostart/*.desktop r,
-  /etc/xdg/menus/ r,
 
   owner @{user_config_dirs}/kdedefaults/ksplashrc r,
   owner @{user_config_dirs}/plasma-welcomerc r,

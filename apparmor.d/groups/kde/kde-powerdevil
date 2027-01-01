@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,42 +11,66 @@ include <tunables/global>
 profile kde-powerdevil @{exec_path} flags=(attach_disconnected mediate_deleted) {
   include <abstractions/base>
   include <abstractions/audio-client>
+  include <abstractions/bus-session>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
+  include <abstractions/bus/system/org.freedesktop.systemd1>
+  include <abstractions/bus/system/org.freedesktop.UDisks2>
   include <abstractions/fontconfig-cache-read>
   include <abstractions/graphics>
+  include <abstractions/i2c>
+  include <abstractions/ibus-strict>
   include <abstractions/kde-strict>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
+  include <abstractions/upower-observe>
 
   capability wake_alarm,
 
   network netlink raw,
 
+  #aa:dbus own bus=system name=org.freedesktop.Policy.Power
+  #aa:dbus own bus=system name=org.kde.kf[56]auth path=/
+
+  #aa:dbus own bus=session name=local.org_kde_powerdevil
+  #aa:dbus own bus=session name=org.freedesktop.PowerManagement
+  #aa:dbus own bus=session name=org.kde.org_kde_powerdevil
+  #aa:dbus own bus=session name=org.kde.ScreenBrightness
+  #aa:dbus own bus=session name=org.kde.Solid.PowerManagement
+
+  #aa:dbus talk bus=session name=org.kde.ActivityManager path=/ActivityManager{,/**} label=kactivitymanagerd
+  #aa:dbus talk bus=session name=org.kde.KGlobalAccel path=/kglobalaccel label=kglobalacceld
+  #aa:dbus talk bus=session name=org.kde.KWin path=/{,**} label="kwin_{wayland,x11}"
+  #aa:dbus talk bus=system name=org.freedesktop.login1 label="@{p_systemd_logind}"
+  #aa:dbus talk bus=system name=org.kde.powerdevil.discretegpuhelper path=/ interface+=org.kde.kf[56]auth label=kauth-discretegpuhelper
+  #aa:dbus talk bus=system name=org.kde.powerdevil.chargethresholdhelper path=/ interface+=org.kde.kf[56]auth label=kauth-chargethresholdhelper
+  #aa:dbus talk bus=system name=org.kde.powerdevil.backlighthelper path=/ interface+=org.kde.kf[56]auth label=kauth-backlighthelper
+
   @{exec_path} mrix,
 
   @{sh_path}          rix,
   @{bin}/find         rix,
-  @{bin}/grep         rix,
+  @{bin}/{,e}grep     rix,
+  @{bin}/getfacl      rix,
   @{bin}/kcminit      rPx,
+  @{bin}/lsof         Cx -> lsof,
   @{bin}/sed          rix,
   @{bin}/uname        rPx,
   @{bin}/xargs        rix,
   @{lib}/drkonqi      rPx,
 
   /etc/fstab r,
-  /etc/machine-id r,
 
+  / r,
   owner @{HOME}/ r,
 
-  owner @{user_cache_dirs}/ddcutil/* r,
+  owner @{user_cache_dirs}/ddcutil/* rw,
   owner @{user_cache_dirs}/kcrash-metadata/{,*} rw,
 
-  owner @{user_config_dirs}/#@{int} rw,
   owner @{user_config_dirs}/ksmserverrc r,
-  owner @{user_config_dirs}/powerdevilrc.lock rwk,
-  owner @{user_config_dirs}/powerdevilrc{,.@{rand6}} rwl -> @{user_config_dirs}/#@{int},
-  owner @{user_config_dirs}/powermanagementprofilesrc.lock rwk,
-  owner @{user_config_dirs}/powermanagementprofilesrc{,.@{rand6}} rwl -> @{user_config_dirs}/#@{int},
+  owner @{user_config_dirs}/powerdevilrc@{atomic} rwlk -> @{user_config_dirs}/#@{int},
+  owner @{user_config_dirs}/powermanagementprofilesrc@{atomic} rwlk -> @{user_config_dirs}/#@{int},
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
         @{run}/mount/utab r,
   owner @{run}/user/@{uid}kcrash_@{int} rw,
@@ -54,11 +78,8 @@ profile kde-powerdevil @{exec_path} flags=(attach_disconnected mediate_deleted) 
   @{run}/udev/data/c189:@{int} r,       # for /dev/bus/usb/**
 
   @{sys}/bus/ r,
-  @{sys}/bus/i2c/devices/ r,
-  @{sys}/class/ r,
-  @{sys}/class/drm/ r,
-  @{sys}/class/i2c-dev/ r,
   @{sys}/class/usbmisc/ r,
+  @{sys}/class/wakeup/ r,
   @{sys}/devices/ r,
   @{sys}/devices/@{pci}/*_backlight/{,max_,actual_}brightness r,
   @{sys}/devices/@{pci}/card@{int}/*/dpms r,
@@ -69,21 +90,40 @@ profile kde-powerdevil @{exec_path} flags=(attach_disconnected mediate_deleted) 
   @{sys}/devices/@{pci}/drm/card@{int}/*/dpms r,
   @{sys}/devices/@{pci}/drm/card@{int}/*/edid r,
   @{sys}/devices/@{pci}/drm/card@{int}/*/enabled r,
-  @{sys}/devices/@{pci}/drm/card@{int}/*/status r,
-  @{sys}/devices/@{pci}/i2c-@{int}/{,**/}name r,
-  @{sys}/devices/@{pci}/i2c-@{int}/**/dev r,
   @{sys}/devices/**/ r,
-  @{sys}/devices/i2c-@{int}/name r,
-  @{sys}/devices/platform/**/i2c-@{int}/**/name r,
-  @{sys}/devices/platform/*/i2c-@{int}/name r,
+  @{sys}/devices/**/uevent r,
+  @{sys}/devices/**wakeup/wakeup@{u8}/{name,wakeup_count} r,
 
-  @{PROC}/@{pid}/fd/ r,
-  @{PROC}/@{pid}/mountinfo r,
-  @{PROC}/@{pid}/mounts r,
+  @{PROC}/@{pids}/fd/ r,
+  @{PROC}/@{pids}/mountinfo r,
+  @{PROC}/@{pids}/mounts r,
 
-  /dev/i2c-@{int} rwk,
   /dev/rfkill r,
   /dev/tty rw,
+
+  # related to usage of ddcutil
+  profile lsof {
+    include <abstractions/base>
+
+    capability sys_ptrace,
+
+    ptrace read,
+
+    @{bin}/lsof r,
+
+    / r,
+
+          @{PROC}/ r,
+          @{PROC}/locks r,
+          @{PROC}/@{pids}/maps r,
+          @{PROC}/@{pids}/net/* r,
+          @{PROC}/@{pids}/stat r,
+    owner @{PROC}/@{pid}/fd/ r,
+    owner @{PROC}/@{pid}/fdinfo/@{int} r,
+    owner @{PROC}/@{pid}/mounts r,
+
+    include if exists <local/kde-powerdevil_lsof>
+  }
 
   include if exists <local/kde-powerdevil>
 }

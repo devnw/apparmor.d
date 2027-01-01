@@ -1,0 +1,47 @@
+# apparmor.d - Full set of apparmor profiles
+# Copyright (C) 2025 Alexandre Pujol <alexandre@pujol.io>
+# SPDX-License-Identifier: GPL-2.0-only
+
+abi <abi/5.0>,
+
+include <tunables/global>
+
+@{domain} = org.gnome.Ptyxis
+@{path} = /org/gnome/Ptyxis
+
+@{exec_path} = @{bin}/ptyxis
+profile ptyxis @{exec_path} flags=(attach_disconnected) {
+  include <abstractions/base>
+  include <abstractions/bus/session/org.freedesktop.portal.OpenURI>
+  include <abstractions/common/gnome>
+  include <abstractions/consoles>
+
+  unix type=stream peer=(label=ptyxis-agent),
+
+  #aa:dbus own bus=session name=org.gnome.Ptyxis
+
+  @{exec_path} mr,
+
+  @{lib}/ptyxis-agent          Px,
+  @{open_path}                 Px -> child-open-help,
+
+  /etc/shells r,
+
+  owner @{user_cache_dirs}/org.gnome.Ptyxis/ rw,
+  owner @{user_cache_dirs}/org.gnome.Ptyxis/** rwlk -> @{user_cache_dirs}/org.gnome.Ptyxis/**,
+
+  owner @{user_config_dirs}/org.gnome.Ptyxis/ rw,
+  owner @{user_config_dirs}/org.gnome.Ptyxis/** rwlk -> @{user_config_dirs}/org.gnome.Ptyxis/**,
+  owner @{user_config_dirs}/*-xdg-terminals.list r,
+
+  owner @{user_share_dirs}/org.gnome.Ptyxis/ rw,
+  owner @{user_share_dirs}/org.gnome.Ptyxis/** rwlk -> @{user_share_dirs}/org.gnome.Ptyxis/**,
+
+  owner /tmp/#@{int} rw,
+
+  /dev/ptmx rw,
+
+  include if exists <local/ptyxis>
+}
+
+# vim:syntax=apparmor

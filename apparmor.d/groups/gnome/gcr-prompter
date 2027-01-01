@@ -2,18 +2,20 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/gcr-prompter
-profile gcr-prompter @{exec_path} {
+profile gcr-prompter @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/dconf-write>
   include <abstractions/gnome-strict>
+  include <abstractions/nameservice-strict>
 
   @{exec_path} mr,
 
-  owner @{HOME}/@{XDG_SSH_DIR}/ r,
+  owner @{user_ssh_dirs}/ r,
 
   include if exists <local/gcr-prompter>
 }

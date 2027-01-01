@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -12,19 +12,30 @@ profile systemd-rfkill @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/common/systemd>
 
+  capability dac_read_search,
   capability net_admin,
+  capability sys_admin,
   capability sys_ptrace,
 
   network netlink raw,
+
+  ptrace read peer=@{p_systemd},
 
   @{exec_path} mr,
 
   /var/lib/systemd/rfkill/* rw,
 
-  @{run}/systemd/notify rw,
-  @{run}/udev/data/+rfkill:* r,
+  @{run}/udev/data/+rfkill:* r,           # Kill switch for wireless devices (Wi-Fi, Bluetooth, NFC) to save power
 
+  @{sys}/bus/*/drivers/*/uevent r,
+  @{sys}/devices/@{pci}/i2c-@{int}/**/uevent r,
+  @{sys}/devices/@{pci}/nvme/nvme@{int}/uevent r,
+  @{sys}/devices/@{pci}/usb@{int}/** r,
   @{sys}/devices/**/rfkill@{int}/{uevent,name} r,
+  @{sys}/devices/system/machinecheck/machinecheck@{int}/uevent r,
+  @{sys}/devices/virtual/cpuid/cpu@{int}/uevent r,
+  @{sys}/devices/virtual/msr/msr@{int}/uevent r,
+  @{sys}/module/*/uevent r,
 
   /dev/rfkill rw,
 

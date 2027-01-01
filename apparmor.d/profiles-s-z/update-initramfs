@@ -3,11 +3,11 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/update-initramfs
+@{exec_path} = @{sbin}/update-initramfs
 profile update-initramfs @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -22,17 +22,23 @@ profile update-initramfs @{exec_path} {
   @{bin}/cat           rix,
   @{bin}/{m,g,}awk     rix,
   @{bin}/getopt        rix,
-  @{bin}/ischroot      rix,
   @{bin}/ln            rix,
   @{bin}/mv            rix,
   @{bin}/rm            rix,
   @{bin}/sha1sum       rix,
   @{bin}/sync          rix,
   @{bin}/uname         rix,
+  @{bin}/run-parts     rix,
 
   @{bin}/dpkg-trigger  rPx,
+  @{bin}/dracut       rPUx,
+  @{bin}/ischroot      rPx,
+  @{bin}/limine-mkinitcpio rPUx,
   @{bin}/linux-version rPx,
-  @{bin}/mkinitramfs  rPx,
+  @{sbin}/mkinitramfs  rPx,
+
+  /etc/initramfs/post-update.d/ r,
+  /etc/initramfs/post-update.d/* rPUx,
 
   /var/lib/initramfs-tools/* w,
 
@@ -47,9 +53,9 @@ profile update-initramfs @{exec_path} {
   owner @{PROC}/@{pid}/mountinfo r,
   owner @{PROC}/@{pid}/mounts r,
 
-  owner /boot/ r,
-  owner /boot/initrd.img-* rw,
-  owner /boot/initrd.img-*.dpkg-bak rwl -> /boot/initrd.img-*,
+  owner @{efi}/ r,
+  owner @{efi}/initrd.img-* rw,
+  owner @{efi}/initrd.img-*.dpkg-bak rwl -> @{efi}/initrd.img-*,
 
   include if exists <local/update-initramfs>
 }

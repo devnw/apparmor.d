@@ -2,7 +2,7 @@
 # Copyright (C) 2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -15,15 +15,10 @@ profile torbrowser-launcher @{exec_path} flags=(attach_disconnected) {
   include <abstractions/desktop>
   include <abstractions/graphics>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/https>
   include <abstractions/python>
   include <abstractions/ssl_certs>
-
-  network inet dgram,
-  network inet stream,
-  network inet6 dgram,
-  network inet6 stream,
-
-  network netlink raw,
 
   @{exec_path} mrix,
 
@@ -32,7 +27,7 @@ profile torbrowser-launcher @{exec_path} flags=(attach_disconnected) {
   @{bin}/gpg{,2}   Cx -> gpg,
   @{bin}/gpgconf   Cx -> gpg,
   @{bin}/gpgsm     Cx -> gpg,
-  @{bin}/grep      ix,
+  @{bin}/{,e}grep  ix,
   @{bin}/sed       ix,
   @{bin}/tail      ix,
 
@@ -67,13 +62,13 @@ profile torbrowser-launcher @{exec_path} flags=(attach_disconnected) {
     @{lib}/{,gnupg/}scdaemon ix,
 
     owner @{HOME}/ r,
-    owner @{HOME}/@{XDG_GPG_DIR}/ r,
-    owner @{HOME}/@{XDG_GPG_DIR}/gpg.conf r,
-    owner @{HOME}/@{XDG_GPG_DIR}/gpgsm.conf r,
+    owner @{user_gpg_dirs}/ r,
+    owner @{user_gpg_dirs}/gpg.conf r,
+    owner @{user_gpg_dirs}/gpgsm.conf r,
 
     owner @{user_share_dirs}/torbrowser/ r,
     owner @{user_share_dirs}/torbrowser/gnupg_homedir/ rw,
-    owner @{user_share_dirs}/torbrowser/gnupg_homedir/** rwkl -> @{HOME}/@{XDG_GPG_DIR}/**,
+    owner @{user_share_dirs}/torbrowser/gnupg_homedir/** rwlk -> @{user_share_dirs}/torbrowser/gnupg_homedir/**,
 
     owner @{run}/user/@{uid}/ r,
     owner @{run}/user/@{uid}/gnupg/ r,

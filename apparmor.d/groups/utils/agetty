@@ -2,12 +2,12 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/agetty
-profile agetty @{exec_path} {
+@{exec_path} = @{sbin}/agetty
+profile agetty @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
   include <abstractions/wutmp>
@@ -20,8 +20,6 @@ profile agetty @{exec_path} {
 
   network netlink raw,
 
-  signal receive set=hup peer=@{p_systemd},
-
   @{exec_path} mr,
 
   @{bin}/login rPx,
@@ -29,17 +27,17 @@ profile agetty @{exec_path} {
   @{etc_ro}/login.defs r,
   @{etc_ro}/login.defs.d/{,*} r,
   @{etc_rw}/issue r,
-  /{,usr/}lib/os-release r,
   /{etc,run,lib,usr/lib}/issue r,
   /{etc,run,lib,usr/lib}/issue.d/{,*} r,
   /etc/inittab r,
   /etc/os-release r,
 
+        @{run}/credentials/serial-getty@hvc@{int}.service/ r,
         @{run}/credentials/getty@tty@{int}.service/ r,
         @{run}/credentials/serial-getty@ttyS@{int}.service/ r,
   owner @{run}/agetty.reload rw,
 
-        /dev/tty@{int}   rw,
+        /dev/tty@{u8}   rw,
   owner /dev/ttyGS@{int} rw,
   owner /dev/ttyS@{int}  rw,
 

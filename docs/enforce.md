@@ -10,53 +10,20 @@ The default package configuration installs all profiles in *complain* mode. This
     - You **must** regularly check AppArmor log with [`aa-log`](usage.md#apparmor-log) and [report](report.md) issues first.
     - When reporting an issue, you **must** ensure the affected profiles are in complain mode.
 
+**Configuration**
 
-=== ":material-arch: Archlinux"
+Set the default mode of `aa-install` to enforce in `/etc/apparmor/modes`
 
-    In the `PKGBUILD`, replace `make` by `make enforce`:
+```sh
+cat <<-EOF | sudo tee /etc/apparmor/modes
+default enforce
+EOF
+```
 
-    ```diff
-    -  make DISTRIBUTION=arch
-    +  make enforce DISTRIBUTION=arch
-    ```
+**Installation**
 
-    Then, build the package with: `make pkg`
+To apply the change, start aa-install manually:
 
-=== ":material-ubuntu: Ubuntu"
-
-    In `debian/rules`, add the following lines:
-
-    ```make
-    override_dh_auto_build:
-        make enforce
-    ```
-
-    Then, build the package with: `make dpkg`
-
-=== ":material-debian: Debian"
-    
-    In `debian/rules`, add the following lines:
-
-    ```make
-    override_dh_auto_build:
-        make enforce
-    ```
-
-    Then, build the package with: `make dpkg`
-
-=== ":simple-suse: openSUSE"
-
-    In `dists/apparmor.d.spec`, replace `%make_build` by `%make_build enforce`
-
-    ```diff
-    -  %make_build
-    +  %make_build enforce
-    ```
-
-    Then, build the package with: `make rpm`
-
-=== ":material-home: Partial Install"
-
-    Use the `make enforce` command to build instead of `make`
-
-[aur]: https://aur.archlinux.org/packages/apparmor.d-git
+```sh
+sudo aa-install
+```

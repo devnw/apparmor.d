@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,10 +11,11 @@ include <tunables/global>
 profile gpo @{exec_path} {
   include <abstractions/base>
   include <abstractions/consoles>
-  include <abstractions/python>
   include <abstractions/nameservice-strict>
-  include <abstractions/user-download-strict>
+  include <abstractions/python>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
+  include <abstractions/user-download-strict>
 
   network inet dgram,
   network inet6 dgram,
@@ -22,9 +23,7 @@ profile gpo @{exec_path} {
   network inet6 stream,
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
   @{sh_path}        rix,
   @{bin}/uname      rix,
   @{pager_path} rPx -> child-pager,
@@ -35,8 +34,6 @@ profile gpo @{exec_path} {
 
   owner @{HOME}/gPodder/ rw,
   owner @{HOME}/gPodder/** rwk,
-
-  owner /var/tmp/etilqs_@{hex16} rw,
 
   owner @{PROC}/@{pid}/fd/ r,
 

@@ -2,29 +2,33 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = /usr/share/unattended-upgrades/unattended-upgrade-shutdown
 profile unattended-upgrade-shutdown @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/apt>
   include <abstractions/bus-system>
-  include <abstractions/bus/org.freedesktop.login1>
-  include <abstractions/bus/org.freedesktop.NetworkManager>
+  include <abstractions/bus/system/org.freedesktop.login1>
   include <abstractions/nameservice-strict>
+  include <abstractions/network-manager-observe>
   include <abstractions/python>
 
   @{exec_path} mr,
 
-  @{bin}/ischroot  rix,
+  @{bin}/ischroot  Px,
+
+  @{lib}/@{python_name}/**/__pycache__/ w,
+  @{lib}/@{python_name}/**/__pycache__/**.pyc w,
+  @{lib}/@{python_name}/**/__pycache__/**.pyc.@{u64} w,
 
   /usr/share/unattended-upgrades/{,*} r,
-  /etc/apt/apt.conf.d/{,*} r,
 
-  owner /var/log/unattended-upgrades/*.log* rw,
+  owner @{log}/unattended-upgrades/*.log* rw,
 
-  owner @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  owner @{att}@{run}/systemd/inhibit/@{int}.ref rw,
   owner @{run}/unattended-upgrades.lock rwk,
 
   owner @{PROC}/@{pid}/mounts r,

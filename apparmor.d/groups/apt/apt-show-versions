@@ -3,14 +3,14 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/apt-show-versions
 profile apt-show-versions @{exec_path} {
   include <abstractions/base>
-  include <abstractions/common/apt>
+  include <abstractions/apt>
   include <abstractions/consoles>
   include <abstractions/perl>
 
@@ -34,11 +34,11 @@ profile apt-show-versions @{exec_path} {
   /var/lib/dbus/machine-id r,
   /etc/machine-id r,
 
-  @{user_build_dirs}/** rwkl -> @{user_build_dirs}/**,
+  @{user_build_dirs}/** rwlk -> @{user_build_dirs}/**,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
-  owner /var/log/cron-apt/temp w,
+  owner /dev/tty@{u8} rw,
+  owner @{log}/cron-apt/temp w,
 
   include if exists <local/apt-show-versions>
 }

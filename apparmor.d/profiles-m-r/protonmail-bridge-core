@@ -4,33 +4,38 @@
 
 # To force the use of the Gnome Keyring or Kwallet secret-service, add the
 # following lines in your local/protonmail-bridge-core file:
-#   deny @{bin}/pass x,
-#   deny owner @{user_passwordstore_dirs}/** r,
+# ```
+#  deny @{bin}/pass x,
+#  deny owner @{user_passwordstore_dirs}/** r,
+# ```
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/protonmail/bridge/bridge
-profile protonmail-bridge-core @{exec_path} {
+profile protonmail-bridge-core @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/consoles>
+  include <abstractions/golang-strict>
   include <abstractions/nameservice-strict>
+  include <abstractions/network/lo/tcp>
+  include <abstractions/network/lo/udp>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/domain>
+  include <abstractions/network/out/https>
+  include <abstractions/sqlite>
   include <abstractions/ssl_certs>
-
-  network inet dgram,
-  network inet6 dgram,
-  network inet stream,
-  network inet6 stream,
-  network netlink raw,
 
   @{exec_path} mr,
 
-  @{bin}/pass rCx -> pass,
+  @{bin}/pass Cx -> pass,
 
   @{lib}/protonmail/bridge/bridge-gui ix,
 
   /etc/lsb-release r,
   /etc/machine-id r,
+  /etc/os-release r,
 
   owner @{user_passwordstore_dirs}/docker-credential-helpers/{,**} r,
   owner @{user_passwordstore_dirs}/protonmail-credentials/{,**} r,
@@ -42,14 +47,12 @@ profile protonmail-bridge-core @{exec_path} {
   owner "@{user_config_dirs}/autostart/Proton Mail Bridge.desktop" rw,
 
   owner @{tmp}/bridge@{int} rw,
-  owner @{tmp}/etilqs_@{hex16} rw,
-  owner /var/tmp/etilqs_@{hex16} rw,
 
   @{PROC}/ r,
   @{PROC}/1/cgroup r,
+  @{PROC}/sys/kernel/arch r,
   @{PROC}/sys/net/core/somaxconn r,
 
-  deny @{bin}/pass x,
   deny owner @{user_passwordstore_dirs}/** r,
 
   profile pass {
@@ -72,10 +75,11 @@ profile protonmail-bridge-core @{exec_path} {
     @{bin}/tail        rix,
     @{bin}/tree        rix,
     @{bin}/tty         rix,
-    @{bin}/which       rix,
+    @{bin}/which{,.debianutils}  rix,
 
          owner @{user_passwordstore_dirs}/ r,
          owner @{user_passwordstore_dirs}/.gpg-id r,
+         owner @{user_passwordstore_dirs}/docker-credential-helpers/{,**} rw,
          owner @{user_passwordstore_dirs}/protonmail-credentials/{,**} rw,
     deny owner @{user_passwordstore_dirs}/**/ r,
 

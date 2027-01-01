@@ -3,20 +3,23 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/grub-mount
-profile grub-mount @{exec_path} {
+@{exec_path} = @{bin}/grub{,2}-mount
+profile grub-mount @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
   include <abstractions/disks-read>
 
+  capability dac_override,
   capability sys_admin,
 
   mount fstype=fuse.grub-mount -> /var/lib/os-prober/mount/,
+  mount fstype=fuse.grub-mount -> /var/lib/os-prober/mount/@{efi}/,
   umount /var/lib/os-prober/mount/,
+  umount /var/lib/os-prober/mount/@{efi}/,
 
   @{exec_path} mr,
 

@@ -3,7 +3,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -46,7 +46,7 @@ profile cron-apt @{exec_path} {
   @{bin}/apt-get     rPx,
   @{bin}/apt-file    rPx,
   @{bin}/aptitude{,-curses} rPx,
-  @{bin}/exim4      rPx,
+  @{sbin}/exim4      rPx,
 
   /usr/share/cron-apt/{,*} r,
 
@@ -64,11 +64,11 @@ profile cron-apt @{exec_path} {
   /var/lib/cron-apt/** rwl -> /var/lib/cron-apt/**,
 
   # Logs
-  /var/log/cron-apt/ r,
-  /var/log/cron-apt/error w,
-  /var/log/cron-apt/temp rw,
-  /var/log/cron-apt/mail rw,
-  /var/log/cron-apt/lastfullmessage rw,
+  @{log}/cron-apt/ r,
+  @{log}/cron-apt/error w,
+  @{log}/cron-apt/temp rw,
+  @{log}/cron-apt/mail rw,
+  @{log}/cron-apt/lastfullmessage rw,
 
   # TMP
         /tmp/ r,

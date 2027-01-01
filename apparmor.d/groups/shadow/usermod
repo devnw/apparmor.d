@@ -3,11 +3,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/usermod
+@{exec_path} = @{sbin}/usermod
 profile usermod @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/consoles>
@@ -15,6 +15,7 @@ profile usermod @{exec_path} flags=(attach_disconnected) {
 
   capability audit_write,
   capability chown,
+  capability dac_override,
   capability dac_read_search,
   capability fowner,
   capability fsetid,
@@ -22,18 +23,21 @@ profile usermod @{exec_path} flags=(attach_disconnected) {
 
   network netlink raw,
 
-  ptrace (read),
+  ptrace read,
 
   @{exec_path} mr,
 
+  @{sh_path} r,
+  @{bin}/cat  rix,
   @{bin}/nscd rix,
 
   @{etc_ro}/login.defs r,
   /etc/subuid r,
 
   /etc/{passwd,shadow,gshadow,group} rw,
-  /etc/{passwd,shadow,gshadow,group}.@{pid} w,
   /etc/{passwd,shadow,gshadow,group}- w,
+  /etc/{passwd,shadow,gshadow,group}.@{pid} w,
+  /etc/{passwd,shadow,gshadow,group}.cio@{rand6} w,
   /etc/{passwd,shadow,gshadow,group}+ rw,
 
   /etc/passwd.lock  wl -> /etc/passwd.@{pid},
@@ -49,7 +53,7 @@ profile usermod @{exec_path} flags=(attach_disconnected) {
   @{HOME}/{,**}    rw,
   /var/            r,
   /var/lib/        r,
-  /var/lib/*/{,**} rw,
+  /var/lib/*/{,**} rwl,
 
   @{PROC}/ r,
   @{PROC}/@{pids}/task/ r,

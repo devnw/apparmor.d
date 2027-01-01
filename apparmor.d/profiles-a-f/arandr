@@ -3,25 +3,20 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/arandr
 profile arandr @{exec_path} {
   include <abstractions/base>
-  include <abstractions/fonts>
-  include <abstractions/fontconfig-cache-read>
-  include <abstractions/freedesktop.org>
-  include <abstractions/gtk>
+  include <abstractions/desktop>
   include <abstractions/python>
   include <abstractions/user-download-strict>
   include <abstractions/nameservice-strict>
 
   @{exec_path} r,
-  @{python_path} r,
 
-  @{bin}/ r,
   @{bin}/xrandr rPx,
 
   owner @{HOME}/.screenlayout/ rw,
@@ -33,7 +28,7 @@ profile arandr @{exec_path} {
   /etc/fstab r,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   include if exists <local/arandr>
 }

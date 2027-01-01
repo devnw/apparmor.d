@@ -7,6 +7,7 @@ users:
   - name: ${username}
     plain_text_passwd: ${password}
     shell: /bin/bash
+    groups: ["${group}"]
     ssh_authorized_keys:
       - ${ssh_key}
     lock_passwd: false
@@ -15,3 +16,48 @@ users:
 package_update: true
 package_upgrade: true
 package_reboot_if_required: false
+
+# Mount shared directory
+shared-directory: &shared-directory
+  path: /etc/fstab
+  append: true
+  content: |
+    0a31bc478ef8e2461a4b1cc10a24cc4 /home/user/Projects/apparmor.d  virtiofs defaults  0  1
+
+# Network configuration for server
+systemd-network: &systemd-network
+  path: /etc/systemd/network/20-wired.network
+  owner: "root:root"
+  permissions: "0644"
+  content: |
+    [Match]
+    Name=en*
+
+    [Network]
+    DHCP=yes
+
+    [DHCPv4]
+    RouteMetric=10
+
+# Disable printk rate limiting
+disable-printk-ratelimit: &disable-printk-ratelimit
+  path: /etc/sysctl.d/99-ratelimit.conf
+  permissions: "0644"
+  content: |
+    kernel.printk_ratelimit=0
+    kernel.printk_ratelimit_burst=1000
+
+# Set some bash aliases
+setup-bash-aliases: &setup-bash-aliases
+  path: /etc/skel/.bashrc
+  append: true
+  content: |
+    [[ -f ~/.bash_aliases ]] && source ~/.bash_aliases
+
+# Autopkgtest setup-testbed script
+setup-testbed: &setup-testbed
+  source:
+    uri: https://salsa.debian.org/ci-team/autopkgtest/-/raw/master/setup-commands/setup-testbed
+  path: /usr/bin/setup-testbed
+  permissions: '0755'
+

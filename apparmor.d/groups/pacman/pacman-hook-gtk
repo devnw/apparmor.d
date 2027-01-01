@@ -2,19 +2,20 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = /usr/share/libalpm/scripts/gtk-update-icon-cache
-profile pacman-hook-gtk @{exec_path} {
+profile pacman-hook-gtk @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/nameservice-strict>
 
   capability dac_read_search,
 
   @{exec_path} mr,
 
-  @{bin}/bash  rix,
+  @{sh_path}   rix,
   @{bin}/rm    rix,
   @{bin}/rmdir rix,
 
@@ -24,8 +25,8 @@ profile pacman-hook-gtk @{exec_path} {
   /usr/share/icons/{,**} rw,
 
         /dev/tty rw,
-        /dev/tty@{int} rw,
-  owner /dev/pts/@{int} rw,
+        /dev/tty@{u8} rw,
+  owner /dev/pts/@{u16} rw,
 
   # Inherit Silencer
   deny network inet6 stream,

@@ -2,7 +2,7 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -16,6 +16,8 @@ profile utempter @{exec_path} flags=(attach_disconnected) {
   @{exec_path} mr,
 
   /usr/share/sounds/{,**} r,
+
+  owner @{user_share_dirs}/sounds/**/*.{oga,ogg,wav} r,
 
   /dev/ptmx rw,
 

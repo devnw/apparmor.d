@@ -3,7 +3,7 @@
 # Copyright (C) 2022-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -11,10 +11,12 @@ include <tunables/global>
 profile networkctl @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
+  include <abstractions/journal-read>
+  include <abstractions/nameservice-strict>
 
   capability net_admin,
   capability sys_module,
-  audit capability sys_resource,
+  capability sys_resource,
 
   network inet dgram,
   network inet6 dgram,
@@ -26,7 +28,7 @@ profile networkctl @{exec_path} flags=(attach_disconnected) {
 
   unix (bind) type=stream addr=@@{udbus}/bus/networkctl/system,
 
-  #aa:dbus talk bus=system name=org.freedesktop.network1 label=systemd-networkd
+  #aa:dbus talk bus=system name=org.freedesktop.network1 label="@{p_systemd_networkd}"
   dbus send bus=system path=/org/freedesktop/network1{,/**}
        interface=org.freedesktop.DBus.Properties
        member=Get
@@ -37,34 +39,25 @@ profile networkctl @{exec_path} flags=(attach_disconnected) {
   @{pager_path} rPx -> child-pager,
 
   /etc/udev/hwdb.bin r,
-  /var/lib/dbus/machine-id r,
-  /etc/machine-id r,
 
   owner /var/lib/systemd/network/ r,
 
-  # To be able to read logs
-  @{run}/log/ r,
-  /{run,var}/log/journal/ r,
-  /{run,var}/log/journal/@{hex32}/ r,
-  /{run,var}/log/journal/@{hex32}/user-@{hex}.journal* r,
-  /{run,var}/log/journal/@{hex32}/system.journal* r,
-  /{run,var}/log/journal/@{hex32}/system@@{hex}.journal* r,
+        @{run}/systemd/netif/io.systemd.Network rw,
+  @{att}@{run}/systemd/netif/io.systemd.Network rw,
 
-  @{att}/@{run}/systemd/netif/io.systemd.Network rw,
-
+  @{run}/systemd/netif/links/ r,
   @{run}/systemd/netif/leases/@{int} r,
   @{run}/systemd/netif/links/@{int} r,
   @{run}/systemd/netif/state r,
-  @{run}/systemd/notify w,
 
-  @{run}/udev/data/n@{int} r,
+  @{run}/udev/data/n@{int} r,             # For network interfaces
 
   @{sys}/devices/**/net/**/uevent r,
 
         @{PROC}/1/cgroup r,
         @{PROC}/cmdline r,
+        @{PROC}/sys/fs/nr_open r,
         @{PROC}/sys/kernel/osrelease r,
-        @{PROC}/sys/kernel/random/boot_id r,
   owner @{PROC}/@{pid}/cgroup r,
   owner @{PROC}/@{pid}/stat r,
 

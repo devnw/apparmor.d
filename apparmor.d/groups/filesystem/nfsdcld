@@ -2,11 +2,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/nfsdcld
+@{exec_path} = @{sbin}/nfsdcld
 profile nfsdcld @{exec_path} {
   include <abstractions/base>
 
@@ -15,11 +15,14 @@ profile nfsdcld @{exec_path} {
 
   @{exec_path} mr,
 
-  /etc/nfs.conf r,
   /etc/nfs.conf rk,
+  /etc/nfs.conf.d/{,*} r,
 
   /var/lib/nfs/nfsdcld/{,**} rw,
+  /var/lib/nfs/nfsdcld/main.sqlite rk,
   /var/lib/nfs/rpc_pipefs/nfsd/* rw,
+
+  @{run}/rpc_pipefs/nfsd/cld rw,
 
   include if exists <local/nfsdcld>
 }

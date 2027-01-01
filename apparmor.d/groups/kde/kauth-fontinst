@@ -2,14 +2,14 @@
 # Copyright (C) 2023-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,kf6/}kauth/{,libexec/}fontinst
 profile kauth-fontinst @{exec_path} {
   include <abstractions/base>
-  include <abstractions/qt5>
+  include <abstractions/qt>
 
   @{exec_path} mr,
 

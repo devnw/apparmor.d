@@ -3,22 +3,18 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
 @{exec_path} = @{bin}/engrampa
 profile engrampa @{exec_path} {
   include <abstractions/base>
-  include <abstractions/bus-accessibility>
-  include <abstractions/bus-session>
-  include <abstractions/bus/org.a11y>
-  include <abstractions/bus/org.gtk.Private.RemoteVolumeMonitor>
-  include <abstractions/bus/org.gtk.vfs.MountTracker>
+  include <abstractions/bus/session/org.gtk.Private.RemoteVolumeMonitor>
   include <abstractions/dconf-write>
   include <abstractions/desktop>
   include <abstractions/fontconfig-cache-read>
-  include <abstractions/ibus>
+  include <abstractions/ibus-strict>
   include <abstractions/nameservice-strict>
   include <abstractions/thumbnails-cache-read>
   include <abstractions/user-download-strict>
@@ -62,14 +58,12 @@ profile engrampa @{exec_path} {
   /etc/fstab r,
 
   / r,
-  /home/ r,
+  @{HOMEDIRS}/ r,
   @{MOUNTS}/ r,
   @{MOUNTS}/** rw,
 
-  owner @{user_cache_dirs}/ rw,
   owner @{user_cache_dirs}/.fr-*/{,**} rw,
 
-  owner @{user_config_dirs}/ r,
   owner @{user_config_dirs}/engrampa/ rw,
   owner @{user_config_dirs}/mimeapps.list{,.@{rand6}} rw,
 
@@ -85,7 +79,7 @@ profile engrampa @{exec_path} {
   owner @{PROC}/@{pid}/fd/ r,
 
   # file_inherit
-  owner /dev/tty@{int} rw,
+  owner /dev/tty@{u8} rw,
 
   deny owner @{user_share_dirs}/gvfs-metadata/{,*} r,
 

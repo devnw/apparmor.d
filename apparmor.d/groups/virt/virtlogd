@@ -2,11 +2,11 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
-@{exec_path} = @{bin}/virtlogd
+@{exec_path} = @{sbin}/virtlogd
 profile virtlogd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/nameservice-strict>
@@ -19,16 +19,17 @@ profile virtlogd @{exec_path} flags=(attach_disconnected) {
 
   /etc/libvirt/virtlogd.conf r,
 
-  /var/log/libvirt/qemu/*.log rw,
+  @{log}/libvirt/qemu/*.log rw,
 
   owner @{user_cache_dirs}/libvirt/qemu/log/{,**} rw,
 
   owner @{run}/user/@{uid}/common/system.token rw,
   owner @{run}/user/@{uid}/libvirt/common/system.token rwk,
   owner @{run}/user/@{uid}/libvirt/virtlogd.pid rwk,
-  owner @{run}/user/@{uid}/libvirt/virtlogd* w,
+  owner @{run}/user/@{uid}/libvirt/virtlogd* rw,
 
-  @{att}/@{run}/systemd/inhibit/@{int}.ref rw,
+  @{att}@{run}/libvirt/virtlogd-sock rw,
+  @{att}@{run}/systemd/inhibit/@{int}.ref rw,
 
   @{run}/libvirt/common/system.token rwk,
   @{run}/libvirt/virtlogd-sock rw,

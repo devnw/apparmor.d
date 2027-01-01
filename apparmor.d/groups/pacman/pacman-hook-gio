@@ -2,7 +2,7 @@
 # Copyright (C) 2021-2024 Alexandre Pujol <alexandre@pujol.io>
 # SPDX-License-Identifier: GPL-2.0-only
 
-abi <abi/4.0>,
+abi <abi/5.0>,
 
 include <tunables/global>
 
@@ -14,14 +14,14 @@ profile pacman-hook-gio @{exec_path} {
 
   @{exec_path} mr,
 
-  @{bin}/bash             rix,
+  @{sh_path}              rix,
   @{bin}/rmdir            rix,
   @{bin}/gio-querymodules rPx,
 
   @{lib}/gio/modules/giomodule.cache{,.[0-9A-Z]*} rw,
   @{lib}/gtk-{3,4}.0/**/*/ rw,
 
-  /usr/lib/gio/modules/ rw,
+  @{lib}/gio/modules/ rw,
 
   /dev/tty rw,
 
